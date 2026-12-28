@@ -147,7 +147,7 @@ rustup target add x86_64-unknown-linux-musl
 ### Paso 1: Descargar el proyecto
 
 ```bash
-git clone https://github.com/TU_USUARIO/Blockpass.git
+git clone https://github.com/whoamijason/Blockpass.git
 cd Blockpass
 ```
 
