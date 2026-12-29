@@ -92,7 +92,7 @@ pub fn restore_encrypted_backup(
     let header = peek_header(&bytes).map_err(|e| StorageError::InvalidBackup(e.to_string()))?;
     if &header.vault_id != expected_vault_id {
         return Err(StorageError::InvalidBackup(
-            "el respaldo pertenece a una bóveda distinta".into(),
+            "backup belongs to a different vault".into(),
         ));
     }
     atomic_write_0600(vault_path, &bytes)?;

@@ -73,17 +73,17 @@ fn render_top_bar(
 ) {
     let mut left = vec![
         Span::styled(format!(" {} BLOCKPASS ", glyphs.lock), palette.title_active()),
-        Span::styled(format!("{} Desbloqueado ", glyphs.dot_active), palette.success()),
+        Span::styled(format!("{} Unlocked ", glyphs.dot_active), palette.success()),
         Span::styled(
             format!("· {} ", sanitize_single_line(ws.active_username.as_str())),
             palette.muted(),
         ),
-        Span::styled(format!("({} entradas)", ws.payload.entries.len()), palette.muted()),
+        Span::styled(format!("({} entries)", ws.payload.entries.len()), palette.muted()),
     ];
 
     if ws.favorites_only {
         left.push(Span::styled(
-            format!("  [{} Solo favoritos]", glyphs.favorite),
+            format!("  [{} Favorites only]", glyphs.favorite),
             palette.warning(),
         ));
     }
@@ -101,7 +101,7 @@ fn render_top_bar(
     }
     if right_str.is_empty() && ws.header.max_failed_attempts > 0 {
         right_str = format!(
-            "{} Límite:{} ",
+            "{} Limit:{} ",
             glyphs.warn, ws.header.max_failed_attempts
         );
     }
@@ -136,9 +136,9 @@ fn render_search_bar(
     let matched = ws.filtered_ids().len();
     let total = ws.payload.entries.len();
     let title = if ws.search.is_empty() && !ws.favorites_only {
-        " Buscar (/ · #etiqueta) ".to_string()
+        " Search (/ · #tag) ".to_string()
     } else {
-        format!(" Filtro ({matched}/{total}) · Esc limpiar ")
+        format!(" Filter ({matched}/{total}) · Esc clear ")
     };
 
     let (text, caret) = ws.search.display_and_caret(true, glyphs.ascii);
@@ -148,7 +148,7 @@ fn render_search_bar(
         &title,
         &text,
         caret,
-        "Pulsa '/' para filtrar por título, usuario, sitio o #etiqueta…",
+        "Press '/' to filter by title, username, website, or #tag…",
         ws.search_focused && ws.modal.is_none(),
         palette,
         glyphs,
@@ -194,7 +194,7 @@ fn render_list_pane(
     glyphs: Glyphs,
 ) {
     let ids = ws.filtered_ids();
-    let title = format!(" Credenciales ({}) ", ids.len());
+    let title = format!(" Credentials ({}) ", ids.len());
     let block = Block::default()
         .borders(Borders::ALL)
         .border_type(if focused {
@@ -222,16 +222,16 @@ fn render_list_pane(
         let empty_msg = if ws.payload.entries.is_empty() {
             vec![
                 Line::from(""),
-                Line::from(Span::styled(" Tu bóveda está vacía.", palette.title_active())),
+                Line::from(Span::styled(" Your vault is empty.", palette.title_active())),
                 Line::from(""),
-                Line::from(" Pulsa 'n' para guardar tu primera"),
-                Line::from(" contraseña, o 'i' para importar."),
+                Line::from(" Press 'n' to save your first"),
+                Line::from(" password, or 'i' to import."),
             ]
         } else {
             vec![
                 Line::from(""),
-                Line::from(Span::styled(" Sin coincidencias.", palette.warning())),
-                Line::from(" Pulsa Esc para limpiar el filtro."),
+                Line::from(Span::styled(" No matches.", palette.warning())),
+                Line::from(" Press Esc to clear the filter."),
             ]
         };
         frame.render_widget(
@@ -301,9 +301,9 @@ fn render_detail_pane(
     glyphs: Glyphs,
 ) {
     let title = if narrow {
-        " Detalle (Esc: volver a lista) "
+        " Details (Esc: back to list) "
     } else {
-        " Detalle "
+        " Details "
     };
     let block = Block::default()
         .borders(Borders::ALL)
@@ -331,7 +331,7 @@ fn render_detail_pane(
         let p = Paragraph::new(vec![
             Line::from(""),
             Line::from(Span::styled(
-                " Selecciona una credencial para ver sus detalles.",
+                " Select a credential to view its details.",
                 palette.muted(),
             )),
         ])
@@ -345,7 +345,7 @@ fn render_detail_pane(
     let mut header_spans = vec![Span::styled(title_text, palette.title_active())];
     if entry.favorite {
         header_spans.push(Span::styled(
-            format!("  {} Favorito", glyphs.favorite),
+            format!("  {} Favorite", glyphs.favorite),
             palette.warning(),
         ));
     }
@@ -360,9 +360,9 @@ fn render_detail_pane(
         .username
         .as_deref()
         .map(sanitize_single_line)
-        .unwrap_or_else(|| "— (opcional)".into());
+        .unwrap_or_else(|| "— (optional)".into());
     lines.push(Line::from(vec![
-        Span::styled("Usuario    ", palette.muted()),
+        Span::styled("Username   ", palette.muted()),
         Span::styled(
             user_val,
             if entry.username.is_some() {
@@ -372,7 +372,7 @@ fn render_detail_pane(
             },
         ),
         if entry.username.is_some() {
-            Span::styled("   [u copiar]", palette.key_hint())
+            Span::styled("   [u copy]", palette.key_hint())
         } else {
             Span::raw("")
         },
@@ -383,9 +383,9 @@ fn render_detail_pane(
         .website
         .as_deref()
         .map(sanitize_single_line)
-        .unwrap_or_else(|| "— (opcional)".into());
+        .unwrap_or_else(|| "— (optional)".into());
     lines.push(Line::from(vec![
-        Span::styled("Sitio web  ", palette.muted()),
+        Span::styled("Website    ", palette.muted()),
         Span::styled(
             site_val,
             if entry.website.is_some() {
@@ -395,7 +395,7 @@ fn render_detail_pane(
             },
         ),
         if entry.website.is_some() {
-            Span::styled("   [w copiar]", palette.key_hint())
+            Span::styled("   [w copy]", palette.key_hint())
         } else {
             Span::raw("")
         },
@@ -409,7 +409,7 @@ fn render_detail_pane(
         std::iter::repeat_n(mask_ch, entry.password.chars().count().clamp(8, 24)).collect()
     };
     lines.push(Line::from(vec![
-        Span::styled("Contraseña ", palette.muted()),
+        Span::styled("Password   ", palette.muted()),
         Span::styled(
             pwd_display,
             if ws.reveal_password {
@@ -420,9 +420,9 @@ fn render_detail_pane(
         ),
         Span::styled(
             if ws.reveal_password {
-                "   [c copiar · v ocultar]"
+                "   [c copy · v hide]"
             } else {
-                "   [c copiar · v ver]"
+                "   [c copy · v show]"
             },
             palette.key_hint(),
         ),
@@ -431,12 +431,12 @@ fn render_detail_pane(
     // Strength meter
     let strength = evaluate_strength(&entry.password);
     let s_style = match strength.score {
-        StrengthLevel::MuyDebil | StrengthLevel::Debil => palette.error(),
-        StrengthLevel::Aceptable => palette.warning(),
-        StrengthLevel::Fuerte | StrengthLevel::MuyFuerte => palette.success(),
+        StrengthLevel::VeryWeak | StrengthLevel::Weak => palette.error(),
+        StrengthLevel::Fair => palette.warning(),
+        StrengthLevel::Strong | StrengthLevel::VeryStrong => palette.success(),
     };
     lines.push(Line::from(vec![
-        Span::styled("Fortaleza  ", palette.muted()),
+        Span::styled("Strength   ", palette.muted()),
         Span::styled(
             format!(
                 "{} {} ({:.0} bits)",
@@ -467,13 +467,13 @@ fn render_detail_pane(
                         format!("{} {:02}s", render_bar(ratio, 10, glyphs), code.remaining_secs),
                         totp_style,
                     ),
-                    Span::styled("   [t copiar]", palette.key_hint()),
+                    Span::styled("   [t copy]", palette.key_hint()),
                 ]));
             }
             Err(_) => {
                 lines.push(Line::from(vec![
                     Span::styled("2FA (TOTP) ", palette.muted()),
-                    Span::styled(format!("{} Secreto inválido", glyphs.cross), palette.error()),
+                    Span::styled(format!("{} Invalid secret", glyphs.cross), palette.error()),
                 ]));
             }
         }
@@ -489,7 +489,7 @@ fn render_detail_pane(
             .collect::<Vec<_>>()
             .join("  ");
         lines.push(Line::from(vec![
-            Span::styled("Etiquetas  ", palette.muted()),
+            Span::styled("Tags       ", palette.muted()),
             Span::styled(tag_str, palette.accent_secondary()),
         ]));
     }
@@ -497,18 +497,18 @@ fn render_detail_pane(
     // Password history indicator
     lines.push(Line::from(""));
     lines.push(Line::from(vec![
-        Span::styled("Historial  ", palette.muted()),
+        Span::styled("History    ", palette.muted()),
         Span::raw(format!(
-            "{} contraseña(s) anterior(es)",
+            "{} previous password(s)",
             entry.password_history.len()
         )),
-        Span::styled("   [h abrir]", palette.key_hint()),
+        Span::styled("   [h open]", palette.key_hint()),
     ]));
 
     // Notes
     if let Some(notes) = &entry.notes {
         lines.push(Line::from(""));
-        lines.push(Line::from(Span::styled("Notas:", palette.muted())));
+        lines.push(Line::from(Span::styled("Notes:", palette.muted())));
         for nl in sanitize_multiline(notes).lines() {
             lines.push(Line::from(format!("  {nl}")));
         }
@@ -518,7 +518,7 @@ fn render_detail_pane(
     lines.push(Line::from(""));
     lines.push(Line::from(Span::styled(
         format!(
-            "Creada: {}  ·  Actualizada: {}",
+            "Created: {}  ·  Updated: {}",
             format_timestamp_utc(entry.created_at),
             format_timestamp_utc(entry.updated_at)
         ),
@@ -542,57 +542,57 @@ fn render_footer(
     let spans: Vec<Span> = if ws.search_focused {
         vec![
             Span::styled(" Enter ", palette.key_hint()),
-            Span::raw("Aplicar filtro  "),
+            Span::raw("Apply filter  "),
             Span::styled("Esc ", palette.key_hint()),
-            Span::raw("Limpiar y salir de búsqueda"),
+            Span::raw("Clear and exit search"),
         ]
     } else if app.is_narrow() {
         vec![
             Span::styled(" Enter/Esc ", palette.key_hint()),
-            Span::raw("Vista "),
+            Span::raw("View "),
             Span::styled("n ", palette.key_hint()),
-            Span::raw("Nueva "),
+            Span::raw("New "),
             Span::styled("c ", palette.key_hint()),
-            Span::raw("Copiar "),
+            Span::raw("Copy "),
             Span::styled("x ", palette.key_hint()),
             Span::raw("Exp "),
             Span::styled("i ", palette.key_hint()),
             Span::raw("Imp "),
             Span::styled("s ", palette.key_hint()),
-            Span::raw("Ajustes "),
+            Span::raw("Settings "),
             Span::styled("L ", palette.key_hint()),
-            Span::raw("Bloq "),
+            Span::raw("Lock "),
             Span::styled("? ", palette.key_hint()),
-            Span::raw("Ayuda"),
+            Span::raw("Help"),
         ]
     } else {
         vec![
             Span::styled(" ↑↓ ", palette.key_hint()),
             Span::raw("Nav "),
             Span::styled("/ ", palette.key_hint()),
-            Span::raw("Buscar "),
+            Span::raw("Find "),
             Span::styled("n ", palette.key_hint()),
-            Span::raw("Nueva "),
+            Span::raw("New "),
             Span::styled("e ", palette.key_hint()),
-            Span::raw("Editar "),
+            Span::raw("Edit "),
             Span::styled("d ", palette.key_hint()),
-            Span::raw("Borrar "),
+            Span::raw("Del "),
             Span::styled("c ", palette.key_hint()),
-            Span::raw("Copiar "),
+            Span::raw("Copy "),
             Span::styled("g ", palette.key_hint()),
             Span::raw("Gen "),
             Span::styled("x ", palette.key_hint()),
-            Span::raw("Exportar "),
+            Span::raw("Export "),
             Span::styled("i ", palette.key_hint()),
-            Span::raw("Importar "),
+            Span::raw("Import "),
             Span::styled("s ", palette.key_hint()),
-            Span::raw("Ajustes "),
+            Span::raw("Settings "),
             Span::styled("L ", palette.key_hint()),
-            Span::raw("Bloquear "),
+            Span::raw("Lock "),
             Span::styled("? ", palette.key_hint()),
-            Span::raw("Ayuda "),
+            Span::raw("Help "),
             Span::styled("q ", palette.key_hint()),
-            Span::raw("Salir"),
+            Span::raw("Quit"),
         ]
     };
 

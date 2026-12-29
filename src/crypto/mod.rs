@@ -24,19 +24,19 @@ const EXPORT_AEAD_CONTEXT: &str = "blockpass-v1-export-aead";
 
 #[derive(Debug, Error)]
 pub enum CryptoError {
-    #[error("el usuario y la contraseña no pueden estar vacíos")]
+    #[error("username and password cannot be empty")]
     EmptyCredentials,
-    #[error("formato de archivo inválido: {0}")]
+    #[error("invalid file format: {0}")]
     Format(#[from] FormatError),
-    #[error("tipo de archivo inesperado")]
+    #[error("unexpected file kind")]
     WrongFileKind,
-    #[error("credenciales inválidas o archivo dañado")]
+    #[error("invalid credentials or corrupted file")]
     AuthenticationFailed,
-    #[error("error interno de derivación de clave")]
+    #[error("internal key derivation error")]
     KdfFailed,
-    #[error("error en cifrado autenticado")]
+    #[error("authenticated encryption error")]
     EncryptionFailed,
-    #[error("configuración TOTP inválida: {0}")]
+    #[error("invalid TOTP configuration: {0}")]
     InvalidTotp(String),
 }
 

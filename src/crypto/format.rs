@@ -85,19 +85,19 @@ pub struct DocumentHeader {
 
 #[derive(Debug, Error)]
 pub enum FormatError {
-    #[error("archivo inválido o truncado")]
+    #[error("invalid or truncated file")]
     Truncated,
-    #[error("archivo demasiado grande para procesarse con seguridad")]
+    #[error("file is too large to process safely")]
     TooLarge,
-    #[error("firma de archivo Blockpass no reconocida")]
+    #[error("unrecognized Blockpass file signature")]
     InvalidMagic,
-    #[error("versión de formato no soportada ({0})")]
+    #[error("unsupported format version ({0})")]
     UnsupportedVersion(u16),
-    #[error("tipo de archivo desconocido ({0})")]
+    #[error("unknown file kind ({0})")]
     InvalidFileKind(u8),
-    #[error("parámetros de KDF fuera de rango seguro")]
+    #[error("KDF parameters out of safe range")]
     InvalidKdfParams,
-    #[error("límite de intentos inválido (use 0 para desactivar o >= 3)")]
+    #[error("invalid attempt limit (use 0 to disable or >= 3)")]
     InvalidMaxAttempts,
 }
 

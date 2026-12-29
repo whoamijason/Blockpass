@@ -75,7 +75,7 @@ impl TotpCode {
 pub fn parse_totp_input(input: &str) -> Result<TotpConfig, CryptoError> {
     let trimmed = input.trim();
     if trimmed.is_empty() {
-        return Err(CryptoError::InvalidTotp("secreto vacío".into()));
+        return Err(CryptoError::InvalidTotp("empty secret".into()));
     }
 
     if trimmed.to_ascii_lowercase().starts_with("otpauth://") {
@@ -99,21 +99,23 @@ fn parse_otpauth_uri(uri: &str) -> Result<TotpConfig, CryptoError> {
     let rest = uri
         .strip_prefix("otpauth://")
         .or_else(|| uri.strip_prefix("OTPAUTH://"))
-        .ok_or_else(|| CryptoError::InvalidTotp("esquema otpauth inválido".into()))?;
+        .ok_or_else(|| CryptoError::InvalidTotp("invalid otpauth scheme".into()))?;
 
     let (kind, after_kind) = rest
         .split_once('/')
-        .ok_or_else(|| CryptoError::InvalidTotp("falta tipo TOTP en URI".into()))?;
+        .ok_or_else(|| CryptoError::InvalidTotp("missing TOTP type in URI".into()))?;
 
     if !kind.eq_ignore_ascii_case("totp") {
         return Err(CryptoError::InvalidTotp(format!(
-            "solo se soporta TOTP (recibido: {kind})"
+            "only TOTP is supported (received: {kind})"
         )));
     }
 
     let (label_raw, query) = after_kind
         .split_once('?')
-        .ok_or_else(|| CryptoError::InvalidTotp("falta sección de parámetros (?secret=...)".into()))?;
+        .ok_or_else(|| {
+            CryptoError::InvalidTotp("missing query parameters section (?secret=...)".into())
+        })?;
 
     let label = percent_decode(label_raw);
     let (mut issuer, account) = if let Some((iss, acc)) = label.split_once(':') {
@@ -140,12 +142,12 @@ fn parse_otpauth_uri(uri: &str) -> Result<TotpConfig, CryptoError> {
             "digits" => {
                 digits = val
                     .parse::<u32>()
-                    .map_err(|_| CryptoError::InvalidTotp("parámetro digits inválido".into()))?;
+                    .map_err(|_| CryptoError::InvalidTotp("invalid digits parameter".into()))?;
             }
             "period" => {
                 period = val
                     .parse::<u64>()
-                    .map_err(|_| CryptoError::InvalidTotp("parámetro period inválido".into()))?;
+                    .map_err(|_| CryptoError::InvalidTotp("invalid period parameter".into()))?;
             }
             "algorithm" => {
                 algorithm = match val.to_ascii_uppercase().as_str() {
@@ -154,7 +156,7 @@ fn parse_otpauth_uri(uri: &str) -> Result<TotpConfig, CryptoError> {
                     "SHA512" | "SHA-512" => TotpAlgorithm::Sha512,
                     other => {
                         return Err(CryptoError::InvalidTotp(format!(
-                            "algoritmo no soportado: {other}"
+                            "unsupported algorithm: {other}"
                         )))
                     }
                 };
@@ -165,16 +167,16 @@ fn parse_otpauth_uri(uri: &str) -> Result<TotpConfig, CryptoError> {
     }
 
     if digits != 6 && digits != 8 {
-        return Err(CryptoError::InvalidTotp("digits debe ser 6 u 8".into()));
+        return Err(CryptoError::InvalidTotp("digits must be 6 or 8".into()));
     }
     if !(15..=120).contains(&period) {
         return Err(CryptoError::InvalidTotp(
-            "period debe estar entre 15 y 120 segundos".into(),
+            "period must be between 15 and 120 seconds".into(),
         ));
     }
 
     let raw_secret = secret_opt
-        .ok_or_else(|| CryptoError::InvalidTotp("falta el parámetro secret".into()))?;
+        .ok_or_else(|| CryptoError::InvalidTotp("missing secret parameter".into()))?;
     let normalized = normalize_base32(&raw_secret)?;
     let _ = decode_base32_secret(&normalized)?;
 
@@ -197,7 +199,7 @@ fn normalize_base32(raw: &str) -> Result<String, CryptoError> {
     let stripped = cleaned.trim_end_matches('=');
     if stripped.len() < 8 {
         return Err(CryptoError::InvalidTotp(
-            "el secreto Base32 es demasiado corto".into(),
+            "Base32 secret is too short".into(),
         ));
     }
     if !stripped
@@ -205,7 +207,7 @@ fn normalize_base32(raw: &str) -> Result<String, CryptoError> {
         .all(|b| matches!(b, b'A'..=b'Z' | b'2'..=b'7'))
     {
         return Err(CryptoError::InvalidTotp(
-            "el secreto contiene caracteres Base32 inválidos".into(),
+            "secret contains invalid Base32 characters".into(),
         ));
     }
     Ok(stripped.to_string())
@@ -224,9 +226,9 @@ fn decode_base32_secret(secret_base32: &str) -> Result<Zeroizing<Vec<u8>>, Crypt
     };
     let bytes = BASE32
         .decode(padded.as_bytes())
-        .map_err(|_| CryptoError::InvalidTotp("no se pudo decodificar Base32".into()))?;
+        .map_err(|_| CryptoError::InvalidTotp("failed to decode Base32".into()))?;
     if bytes.is_empty() {
-        return Err(CryptoError::InvalidTotp("secreto vacío".into()));
+        return Err(CryptoError::InvalidTotp("empty secret".into()));
     }
     Ok(Zeroizing::new(bytes))
 }
@@ -234,7 +236,7 @@ fn decode_base32_secret(secret_base32: &str) -> Result<Zeroizing<Vec<u8>>, Crypt
 /// Generates an RFC 6238 TOTP code for the given Unix timestamp in seconds.
 pub fn generate_totp(config: &TotpConfig, unix_secs: u64) -> Result<TotpCode, CryptoError> {
     if config.period == 0 || (config.digits != 6 && config.digits != 8) {
-        return Err(CryptoError::InvalidTotp("parámetros TOTP inválidos".into()));
+        return Err(CryptoError::InvalidTotp("invalid TOTP parameters".into()));
     }
     let key = decode_base32_secret(&config.secret_base32)?;
     let counter = unix_secs / config.period;
@@ -258,19 +260,19 @@ pub fn generate_hotp_raw(
     let digest: Zeroizing<Vec<u8>> = match algorithm {
         TotpAlgorithm::Sha1 => {
             let mut mac = Hmac::<Sha1>::new_from_slice(key)
-                .map_err(|_| CryptoError::InvalidTotp("clave HMAC inválida".into()))?;
+                .map_err(|_| CryptoError::InvalidTotp("invalid HMAC key".into()))?;
             mac.update(&msg);
             Zeroizing::new(mac.finalize().into_bytes().to_vec())
         }
         TotpAlgorithm::Sha256 => {
             let mut mac = Hmac::<Sha256>::new_from_slice(key)
-                .map_err(|_| CryptoError::InvalidTotp("clave HMAC inválida".into()))?;
+                .map_err(|_| CryptoError::InvalidTotp("invalid HMAC key".into()))?;
             mac.update(&msg);
             Zeroizing::new(mac.finalize().into_bytes().to_vec())
         }
         TotpAlgorithm::Sha512 => {
             let mut mac = Hmac::<Sha512>::new_from_slice(key)
-                .map_err(|_| CryptoError::InvalidTotp("clave HMAC inválida".into()))?;
+                .map_err(|_| CryptoError::InvalidTotp("invalid HMAC key".into()))?;
             mac.update(&msg);
             Zeroizing::new(mac.finalize().into_bytes().to_vec())
         }

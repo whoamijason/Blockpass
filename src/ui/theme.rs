@@ -13,9 +13,9 @@ pub enum ThemeMode {
 impl ThemeMode {
     pub fn label(self) -> &'static str {
         match self {
-            Self::Auto => "Ámbar Auto (terminal)",
-            Self::Dark => "Ámbar Oscuro",
-            Self::Light => "Ámbar Claro",
+            Self::Auto => "Amber Auto (terminal)",
+            Self::Dark => "Amber Dark",
+            Self::Light => "Amber Light",
         }
     }
 

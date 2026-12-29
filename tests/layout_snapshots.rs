@@ -56,12 +56,12 @@ fn unlocked_sample_app(dir: &TempDir) -> AppState {
         let totp = parse_totp_input("JBSWY3DPEHPK3PXP").ok();
         let entry = VaultEntry::from_draft(
             EntryDraft {
-                title: "GitHub España".into(),
+                title: "GitHub Global".into(),
                 username: "nokia@example.com".into(),
                 password: "SuperLongRandom!Password#99".into(),
                 website: "https://github.com".into(),
-                notes: "Cuenta principal\nCon 2FA activo".into(),
-                tags_csv: "dev, trabajo".into(),
+                notes: "Primary account\nWith 2FA enabled".into(),
+                tags_csv: "dev, work".into(),
                 favorite: true,
                 totp,
             },
@@ -97,13 +97,13 @@ fn responsive_narrow_standard_wide_and_monochrome_ascii() {
     app.on_resize(50, 20);
     let narrow_list = render_text(&app, 50, 20, false);
     assert!(narrow_list.contains("GitHub"));
-    assert!(narrow_list.contains("Credenciales"));
+    assert!(narrow_list.contains("Credentials"));
 
     // Standard (80x24): split List + Detail with masked password & live TOTP
     app.on_resize(80, 24);
     let std_view = render_text(&app, 80, 24, false);
-    assert!(std_view.contains("Credenciales"));
-    assert!(std_view.contains("Detalle"));
+    assert!(std_view.contains("Credentials"));
+    assert!(std_view.contains("Details"));
     assert!(std_view.contains("2FA (TOTP)"));
     assert!(!std_view.contains("SuperLongRandom!Password#99"), "password must stay masked by default");
 
@@ -147,12 +147,12 @@ fn all_modals_render_cleanly_at_standard_and_wide_sizes() {
     }
     app.on_resize(90, 28);
     let out = render_text(&app, 90, 28, false);
-    assert!(out.contains("Autodestrucción"));
+    assert!(out.contains("Self-destruct"));
 
     // Verify warm amber/orange/yellow theme labels and NO_COLOR override
-    assert!(ThemeMode::Auto.label().contains("Ámbar"));
-    assert!(ThemeMode::Dark.label().contains("Ámbar"));
-    assert!(ThemeMode::Light.label().contains("Ámbar"));
+    assert!(ThemeMode::Auto.label().contains("Amber"));
+    assert!(ThemeMode::Dark.label().contains("Amber"));
+    assert!(ThemeMode::Light.label().contains("Amber"));
     let mono = blockpass::ui::theme::Palette::resolve(ThemeMode::Dark, true);
     assert!(mono.monochrome);
     assert_eq!(mono.accent, ratatui::style::Color::Reset);

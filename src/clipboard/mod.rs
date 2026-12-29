@@ -19,7 +19,7 @@ impl ClipboardBackend {
             Self::X11Xclip => "X11 (xclip)",
             Self::X11Xsel => "X11 (xsel)",
             Self::Osc52 => "Terminal (OSC 52)",
-            Self::Unavailable => "No disponible",
+            Self::Unavailable => "Unavailable",
         }
     }
 }
@@ -74,11 +74,11 @@ pub fn copy_to_clipboard(secret: &str) -> Result<ClipboardBackend, String> {
             Ok(backend)
         }
         ClipboardBackend::Osc52 => {
-            write_osc52(secret).map_err(|e| format!("error OSC 52: {e}"))?;
+            write_osc52(secret).map_err(|e| format!("OSC 52 error: {e}"))?;
             Ok(backend)
         }
         ClipboardBackend::Unavailable => {
-            Err("No se detectó portapapeles (instale wl-copy/xclip/xsel o use 'v' para ver).".into())
+            Err("No clipboard detected (install wl-copy/xclip/xsel or press 'v' to view).".into())
         }
     }
 }
@@ -135,19 +135,19 @@ fn pipe_to_command(bin: &str, args: &[&str], input: &str) -> Result<(), String> 
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn()
-        .map_err(|e| format!("no se pudo iniciar {bin}: {e}"))?;
+        .map_err(|e| format!("failed to launch {bin}: {e}"))?;
 
     if let Some(mut stdin) = child.stdin.take() {
         stdin
             .write_all(input.as_bytes())
-            .map_err(|e| format!("error escribiendo en {bin}: {e}"))?;
+            .map_err(|e| format!("failed writing to {bin}: {e}"))?;
     }
 
     let status = child
         .wait()
-        .map_err(|e| format!("error esperando a {bin}: {e}"))?;
+        .map_err(|e| format!("failed waiting for {bin}: {e}"))?;
     if !status.success() {
-        return Err(format!("{bin} terminó con código {status}"));
+        return Err(format!("{bin} exited with status {status}"));
     }
     Ok(())
 }

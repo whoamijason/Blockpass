@@ -75,7 +75,7 @@ def main() -> int:
         assert b"\x1b[?2004h" in out1, "Expected bracketed paste enable sequence"
 
         # Send bracketed paste starting with 'q', newline, and wide glyph into Username field
-        os.write(master_fd, b"\x1b[200~q\n\xf0\x9f\x9a\x80usuario\x1b[201~")
+        os.write(master_fd, b"\x1b[200~q\n\xf0\x9f\x9a\x80username\x1b[201~")
         out2 = drain(master_fd, 0.3)
         assert proc.poll() is None, "Bracketed paste with 'q' must NOT quit or crash app"
 

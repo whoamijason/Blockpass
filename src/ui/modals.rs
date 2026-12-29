@@ -51,9 +51,9 @@ fn render_entry_form(
     frame.render_widget(Clear, popup);
 
     let title = if f.editing_id.is_some() {
-        " Editar Credencial "
+        " Edit Credential "
     } else {
-        " Nueva Credencial "
+        " New Credential "
     };
     let outer = Block::default()
         .borders(Borders::ALL)
@@ -86,10 +86,10 @@ fn render_entry_form(
     render_input_line(
         frame,
         chunks[0],
-        "Título (opcional si hay sitio o usuario)",
+        "Title (optional if website or username is set)",
         &t_txt,
         t_c,
-        "Ej. GitHub, Banco, Servidor VPS",
+        "e.g. GitHub, Bank, VPS Server",
         f.focus == EntryFormField::Title,
         palette,
         glyphs,
@@ -99,10 +99,10 @@ fn render_entry_form(
     render_input_line(
         frame,
         chunks[1],
-        "Nombre de usuario / correo (opcional)",
+        "Username / email (optional)",
         &u_txt,
         u_c,
-        "Ej. usuario@dominio.com",
+        "e.g. user@domain.com",
         f.focus == EntryFormField::Username,
         palette,
         glyphs,
@@ -113,13 +113,13 @@ fn render_entry_form(
         frame,
         chunks[2],
         if f.reveal_password {
-            "Contraseña * (visible · Ctrl+G generador · Ctrl+R ocultar)"
+            "Password * (visible · Ctrl+G generator · Ctrl+R hide)"
         } else {
-            "Contraseña * (Ctrl+G generador · Ctrl+R ver)"
+            "Password * (Ctrl+G generator · Ctrl+R show)"
         },
         &p_txt,
         p_c,
-        "Obligatoria",
+        "Required",
         f.focus == EntryFormField::Password,
         palette,
         glyphs,
@@ -127,13 +127,13 @@ fn render_entry_form(
 
     let strength = evaluate_strength(f.password.as_str());
     let s_style = match strength.score {
-        StrengthLevel::MuyDebil | StrengthLevel::Debil => palette.error(),
-        StrengthLevel::Aceptable => palette.warning(),
-        StrengthLevel::Fuerte | StrengthLevel::MuyFuerte => palette.success(),
+        StrengthLevel::VeryWeak | StrengthLevel::Weak => palette.error(),
+        StrengthLevel::Fair => palette.warning(),
+        StrengthLevel::Strong | StrengthLevel::VeryStrong => palette.success(),
     };
     frame.render_widget(
         Paragraph::new(Line::from(vec![
-            Span::styled(" Fortaleza: ", palette.muted()),
+            Span::styled(" Strength: ", palette.muted()),
             Span::styled(
                 format!(
                     "{} {} ({:.0} bits)",
@@ -151,10 +151,10 @@ fn render_entry_form(
     render_input_line(
         frame,
         chunks[4],
-        "Sitio web / URL (opcional)",
+        "Website / URL (optional)",
         &w_txt,
         w_c,
-        "Ej. https://github.com",
+        "e.g. https://github.com",
         f.focus == EntryFormField::Website,
         palette,
         glyphs,
@@ -164,10 +164,10 @@ fn render_entry_form(
     render_input_line(
         frame,
         chunks[5],
-        "Etiquetas separadas por coma (opcional)",
+        "Comma-separated tags (optional)",
         &tg_txt,
         tg_c,
-        "Ej. trabajo, dev, personal",
+        "e.g. work, dev, personal",
         f.focus == EntryFormField::Tags,
         palette,
         glyphs,
@@ -177,10 +177,10 @@ fn render_entry_form(
     render_input_line(
         frame,
         chunks[6],
-        "2FA TOTP: secreto Base32 o URI otpauth:// (opcional)",
+        "2FA TOTP: Base32 secret or otpauth:// URI (optional)",
         &totp_txt,
         totp_c,
-        "Ej. JBSWY3DPEHPK3PXP o otpauth://totp/...",
+        "e.g. JBSWY3DPEHPK3PXP or otpauth://totp/...",
         f.focus == EntryFormField::TotpSecret,
         palette,
         glyphs,
@@ -195,7 +195,7 @@ fn render_entry_form(
     };
     let mut row7 = vec![
         Span::styled(
-            format!(" {fav_box} Favorito (Espacio) "),
+            format!(" {fav_box} Favorite (Space) "),
             fav_style,
         ),
         Span::raw("   "),
@@ -204,7 +204,7 @@ fn render_entry_form(
         match parse_totp_input(f.totp_secret.as_str()) {
             Ok(cfg) => row7.push(Span::styled(
                 format!(
-                    "{} TOTP válido ({} dígitos · {}s · {})",
+                    "{} Valid TOTP ({} digits · {}s · {})",
                     glyphs.check,
                     cfg.digits,
                     cfg.period,
@@ -235,7 +235,7 @@ fn render_entry_form(
             palette.border_inactive()
         })
         .title(Span::styled(
-            " Notas (opcional · Enter nueva línea · Ctrl+S guardar) ",
+            " Notes (optional · Enter newline · Ctrl+S save) ",
             if notes_focused {
                 palette.title_active()
             } else {
@@ -244,7 +244,7 @@ fn render_entry_form(
         ));
     let notes_inner = notes_block.inner(chunks[8]);
     let notes_text = if f.notes.is_empty() && !notes_focused {
-        Paragraph::new(Span::styled("Notas adicionales opcionales…", palette.muted()))
+        Paragraph::new(Span::styled("Optional additional notes…", palette.muted()))
             .block(notes_block)
     } else {
         Paragraph::new(f.notes.as_str())
@@ -271,13 +271,13 @@ fn render_entry_form(
         frame.render_widget(
             Paragraph::new(Line::from(vec![
                 Span::styled(" Tab/↑↓ ", palette.key_hint()),
-                Span::raw("Campo  "),
+                Span::raw("Field  "),
                 Span::styled("Ctrl+G ", palette.key_hint()),
-                Span::raw("Generar  "),
+                Span::raw("Generate  "),
                 Span::styled("Ctrl+S ", palette.key_hint()),
-                Span::raw("Guardar  "),
+                Span::raw("Save  "),
                 Span::styled("Esc ", palette.key_hint()),
-                Span::raw("Cancelar"),
+                Span::raw("Cancel"),
             ])),
             chunks[9],
         );
@@ -302,7 +302,7 @@ fn render_generator(
         .border_style(palette.border_active())
         .style(palette.surface())
         .title(Span::styled(
-            " Generador de Contraseñas CSPRNG ",
+            " CSPRNG Password Generator ",
             palette.title_active(),
         ));
     let inner = outer.inner(popup);
@@ -323,7 +323,7 @@ fn render_generator(
         .borders(Borders::ALL)
         .border_type(glyphs.border_inactive())
         .border_style(palette.border_inactive())
-        .title(Span::styled(" Vista previa ", palette.muted()));
+        .title(Span::styled(" Preview ", palette.muted()));
     frame.render_widget(
         Paragraph::new(Span::styled(g.preview.as_str(), palette.title_active()))
             .alignment(Alignment::Center)
@@ -333,13 +333,13 @@ fn render_generator(
 
     let strength = evaluate_strength(&g.preview);
     let s_style = match strength.score {
-        StrengthLevel::MuyDebil | StrengthLevel::Debil => palette.error(),
-        StrengthLevel::Aceptable => palette.warning(),
-        StrengthLevel::Fuerte | StrengthLevel::MuyFuerte => palette.success(),
+        StrengthLevel::VeryWeak | StrengthLevel::Weak => palette.error(),
+        StrengthLevel::Fair => palette.warning(),
+        StrengthLevel::Strong | StrengthLevel::VeryStrong => palette.success(),
     };
     frame.render_widget(
         Paragraph::new(Line::from(vec![
-            Span::styled(" Fortaleza: ", palette.muted()),
+            Span::styled(" Strength: ", palette.muted()),
             Span::styled(
                 format!(
                     "{} {} ({:.0} bits)",
@@ -355,22 +355,22 @@ fn render_generator(
 
     let rows: Vec<String> = match g.options.mode {
         PasswordGenMode::Random => vec![
-            "Modo               < Aleatoria >".into(),
-            format!("Longitud           < {} caracteres >", g.options.length),
-            format!("Minúsculas (a-z)   [{}]", bool_mark(g.options.lowercase)),
-            format!("Mayúsculas (A-Z)   [{}]", bool_mark(g.options.uppercase)),
-            format!("Números (0-9)      [{}]", bool_mark(g.options.digits)),
-            format!("Símbolos (!@#...)  [{}]", bool_mark(g.options.symbols)),
+            "Mode               < Random >".into(),
+            format!("Length             < {} chars >", g.options.length),
+            format!("Lowercase (a-z)    [{}]", bool_mark(g.options.lowercase)),
+            format!("Uppercase (A-Z)    [{}]", bool_mark(g.options.uppercase)),
+            format!("Digits (0-9)       [{}]", bool_mark(g.options.digits)),
+            format!("Symbols (!@#...)   [{}]", bool_mark(g.options.symbols)),
             format!(
-                "Evitar ambiguos    [{}]",
+                "Avoid ambiguous    [{}]",
                 bool_mark(g.options.exclude_ambiguous)
             ),
         ],
         PasswordGenMode::Passphrase => vec![
-            "Modo               < Frase (Passphrase) >".into(),
-            format!("Palabras           < {} palabras >", g.options.words),
-            format!("Capitalizar        [{}]", bool_mark(g.options.capitalize)),
-            format!("Incluir número     [{}]", bool_mark(g.options.include_number)),
+            "Mode               < Passphrase >".into(),
+            format!("Words              < {} words >", g.options.words),
+            format!("Capitalize         [{}]", bool_mark(g.options.capitalize)),
+            format!("Include number     [{}]", bool_mark(g.options.include_number)),
         ],
     };
 
@@ -393,22 +393,22 @@ fn render_generator(
     frame.render_widget(Paragraph::new(opt_lines), chunks[2]);
 
     let enter_label = if g.return_to_entry_form.is_some() {
-        "Usar en entrada"
+        "Use in entry"
     } else {
-        "Copiar"
+        "Copy"
     };
     frame.render_widget(
         Paragraph::new(Line::from(vec![
             Span::styled(" ↑↓ ", palette.key_hint()),
-            Span::raw("Opción  "),
-            Span::styled("←→/Espacio ", palette.key_hint()),
-            Span::raw("Ajustar  "),
+            Span::raw("Option  "),
+            Span::styled("←→/Space ", palette.key_hint()),
+            Span::raw("Adjust  "),
             Span::styled("r ", palette.key_hint()),
-            Span::raw("Nueva  "),
+            Span::raw("New  "),
             Span::styled("Enter ", palette.key_hint()),
             Span::raw(format!("{enter_label}  ")),
             Span::styled("Esc ", palette.key_hint()),
-            Span::raw("Volver"),
+            Span::raw("Back"),
         ])),
         chunks[3],
     );
@@ -432,7 +432,7 @@ fn render_delete_confirm(
         .border_style(palette.error())
         .style(palette.surface())
         .title(Span::styled(
-            format!(" {} Confirmar Eliminación ", glyphs.warn),
+            format!(" {} Confirm Deletion ", glyphs.warn),
             palette.error(),
         ));
 
@@ -440,20 +440,20 @@ fn render_delete_confirm(
     let lines = vec![
         Line::from(""),
         Line::from(vec![
-            Span::raw(" ¿Eliminar permanentemente "),
+            Span::raw(" Permanently delete "),
             Span::styled(format!("'{clean}'"), palette.title_active()),
             Span::raw("?"),
         ]),
         Line::from(""),
         Line::from(Span::styled(
-            " Se guardará un respaldo cifrado local automático antes de borrar.",
+            " An automatic local encrypted backup will be saved before deleting.",
             palette.muted(),
         )),
         Line::from(""),
         Line::from(vec![
-            Span::styled(" [Enter / y] Eliminar ", palette.error()),
+            Span::styled(" [Enter / y] Delete ", palette.error()),
             Span::raw("    "),
-            Span::styled(" [Esc / n] Cancelar ", palette.key_hint()),
+            Span::styled(" [Esc / n] Cancel ", palette.key_hint()),
         ]),
     ];
     frame.render_widget(
@@ -479,7 +479,7 @@ fn render_history(
     frame.render_widget(Clear, popup);
 
     let title = format!(
-        " Historial de Contraseñas · {} ",
+        " Password History · {} ",
         truncate_graphemes(&h.entry_title, 28, glyphs.ascii)
     );
     let outer = Block::default()
@@ -506,7 +506,7 @@ fn render_history(
     if items.is_empty() {
         frame.render_widget(
             Paragraph::new(Span::styled(
-                " No hay contraseñas anteriores registradas para esta entrada.",
+                " No previous passwords recorded for this entry.",
                 palette.muted(),
             )),
             chunks[0],
@@ -542,10 +542,10 @@ fn render_history(
     let footer = if h.confirm_purge {
         Line::from(vec![
             Span::styled(
-                format!(" {} ¿Purgar todo el historial? ", glyphs.warn),
+                format!(" {} Purge all password history? ", glyphs.warn),
                 palette.error(),
             ),
-            Span::styled("[Enter/y] Sí  ", palette.error()),
+            Span::styled("[Enter/y] Yes  ", palette.error()),
             Span::styled("[Esc/n] No", palette.key_hint()),
         ])
     } else {
@@ -553,13 +553,13 @@ fn render_history(
             Span::styled(" ↑↓ ", palette.key_hint()),
             Span::raw("Nav  "),
             Span::styled("v ", palette.key_hint()),
-            Span::raw("Ver/Ocultar  "),
+            Span::raw("Show/Hide  "),
             Span::styled("c ", palette.key_hint()),
-            Span::raw("Copiar  "),
+            Span::raw("Copy  "),
             Span::styled("D ", palette.key_hint()),
-            Span::raw("Purgar  "),
+            Span::raw("Purge  "),
             Span::styled("Esc ", palette.key_hint()),
-            Span::raw("Cerrar"),
+            Span::raw("Close"),
         ])
     };
     frame.render_widget(Paragraph::new(footer), chunks[1]);
@@ -584,7 +584,7 @@ fn render_export(
         .border_style(palette.border_active())
         .style(palette.surface())
         .title(Span::styled(
-            " Exportar Bóveda Cifrada (.bpe) ",
+            " Export Encrypted Vault (.bpe) ",
             palette.title_active(),
         ));
     let inner = outer.inner(popup);
@@ -605,12 +605,12 @@ fn render_export(
     frame.render_widget(
         Paragraph::new(vec![
             Line::from(format!(
-                "Se exportarán {} entrada(s) en formato cifrado y autenticado.",
+                "Exporting {} entry/entries in encrypted and authenticated format.",
                 ws.payload.entries.len()
             )),
             Line::from(Span::styled(
                 format!(
-                    "Al importar se exigirá usuario '{}' y tu contraseña maestra actual.",
+                    "Importing will require username '{}' and your current master password.",
                     sanitize_single_line(ws.active_username.as_str())
                 ),
                 palette.muted(),
@@ -624,10 +624,10 @@ fn render_export(
     render_input_line(
         frame,
         chunks[1],
-        "Ruta de archivo destino (.bpe)",
+        "Destination file path (.bpe)",
         &p_txt,
         p_c,
-        "Ej. ~/respaldo-blockpass.bpe",
+        "e.g. ~/blockpass-backup.bpe",
         ex.focus == ExportField::Path,
         palette,
         glyphs,
@@ -637,10 +637,10 @@ fn render_export(
     render_input_line(
         frame,
         chunks[2],
-        "Confirmar contraseña maestra actual",
+        "Confirm current master password",
         &pw_txt,
         pw_c,
-        "Reingresa tu contraseña maestra",
+        "Re-enter your master password",
         ex.focus == ExportField::ConfirmPassword,
         palette,
         glyphs,
@@ -659,11 +659,11 @@ fn render_export(
     frame.render_widget(
         Paragraph::new(Line::from(vec![
             Span::styled(" Tab/↑↓ ", palette.key_hint()),
-            Span::raw("Campo  "),
+            Span::raw("Field  "),
             Span::styled("Enter ", palette.key_hint()),
-            Span::raw("Exportar cifrado  "),
+            Span::raw("Export encrypted  "),
             Span::styled("Esc ", palette.key_hint()),
-            Span::raw("Cancelar"),
+            Span::raw("Cancel"),
         ])),
         chunks[4],
     );
@@ -687,7 +687,7 @@ fn render_import(
         .border_style(palette.border_active())
         .style(palette.surface())
         .title(Span::styled(
-            " Importar Datos Cifrados (.bpe) ",
+            " Import Encrypted Data (.bpe) ",
             palette.title_active(),
         ));
     let inner = outer.inner(popup);
@@ -715,7 +715,7 @@ fn render_import(
 
             frame.render_widget(
                 Paragraph::new(Span::styled(
-                    "Ingresa las credenciales de inicio de sesión relacionadas al archivo exportado.",
+                    "Enter the login credentials associated with the exported file.",
                     palette.muted(),
                 ))
                 .wrap(Wrap { trim: true }),
@@ -726,10 +726,10 @@ fn render_import(
             render_input_line(
                 frame,
                 chunks[1],
-                "Ruta del archivo exportado (.bpe)",
+                "Exported file path (.bpe)",
                 &pt,
                 pc,
-                "Ej. ./blockpass-export.bpe",
+                "e.g. ./blockpass-export.bpe",
                 *focus == ImportField::Path,
                 palette,
                 glyphs,
@@ -739,10 +739,10 @@ fn render_import(
             render_input_line(
                 frame,
                 chunks[2],
-                "Usuario de los datos exportados",
+                "Username for exported data",
                 &ut,
                 uc,
-                "Usuario con el que se exportó el archivo",
+                "Username used when exporting the file",
                 *focus == ImportField::Username,
                 palette,
                 glyphs,
@@ -752,10 +752,10 @@ fn render_import(
             render_input_line(
                 frame,
                 chunks[3],
-                "Contraseña de los datos exportados",
+                "Password for exported data",
                 &pwt,
                 pwc,
-                "Contraseña maestra del archivo exportado",
+                "Master password of the exported file",
                 *focus == ImportField::Password,
                 palette,
                 glyphs,
@@ -774,11 +774,11 @@ fn render_import(
             frame.render_widget(
                 Paragraph::new(Line::from(vec![
                     Span::styled(" Tab/↑↓ ", palette.key_hint()),
-                    Span::raw("Campo  "),
+                    Span::raw("Field  "),
                     Span::styled("Enter ", palette.key_hint()),
-                    Span::raw("Verificar y descifrar  "),
+                    Span::raw("Verify & decrypt  "),
                     Span::styled("Esc ", palette.key_hint()),
-                    Span::raw("Cancelar"),
+                    Span::raw("Cancel"),
                 ])),
                 chunks[5],
             );
@@ -799,26 +799,26 @@ fn render_import(
             let lines = vec![
                 Line::from(Span::styled(
                     format!(
-                        "{} Archivo .bpe verificado y autenticado correctamente.",
+                        "{} .bpe file verified and authenticated successfully.",
                         glyphs.check
                     ),
                     palette.success(),
                 )),
                 Line::from(""),
-                Line::from(format!("  Entradas en el archivo : {}", preview.total_in_file)),
-                Line::from(format!("  Entradas nuevas        : {}", preview.new_entries)),
+                Line::from(format!("  Entries in file     : {}", preview.total_in_file)),
+                Line::from(format!("  New entries         : {}", preview.new_entries)),
                 Line::from(format!(
-                    "  Posibles duplicados    : {}",
+                    "  Possible duplicates : {}",
                     preview.duplicate_entries
                 )),
                 Line::from(""),
                 Line::from(vec![
-                    Span::styled("  Estrategia duplicados  : ", palette.muted()),
+                    Span::styled("  Duplicate strategy  : ", palette.muted()),
                     Span::styled(format!(" < {} > ", strategy.label()), palette.selected_row()),
                 ]),
                 Line::from(""),
                 Line::from(Span::styled(
-                    "  Se creará un respaldo cifrado local antes de fusionar.",
+                    "  A local encrypted backup will be created before merging.",
                     palette.muted(),
                 )),
             ];
@@ -826,12 +826,12 @@ fn render_import(
 
             frame.render_widget(
                 Paragraph::new(Line::from(vec![
-                    Span::styled(" ←→/Espacio ", palette.key_hint()),
-                    Span::raw("Estrategia  "),
+                    Span::styled(" ←→/Space ", palette.key_hint()),
+                    Span::raw("Strategy  "),
                     Span::styled("Enter ", palette.key_hint()),
-                    Span::raw("Confirmar importación  "),
+                    Span::raw("Confirm import  "),
                     Span::styled("Esc ", palette.key_hint()),
-                    Span::raw("Cancelar"),
+                    Span::raw("Cancel"),
                 ])),
                 chunks[1],
             );
@@ -859,7 +859,7 @@ fn render_settings(
         .border_style(palette.border_active())
         .style(palette.surface())
         .title(Span::styled(
-            " Ajustes, Seguridad y Respaldos ",
+            " Settings, Security & Backups ",
             palette.title_active(),
         ));
     let inner = outer.inner(popup);
@@ -884,15 +884,15 @@ fn render_settings(
         }
     };
     let tabs = Line::from(vec![
-        Span::styled(" [Ctrl+1] Seguridad ", tab_style(st.tab == SettingsTab::Security)),
+        Span::styled(" [Ctrl+1] Security ", tab_style(st.tab == SettingsTab::Security)),
         Span::raw("  "),
         Span::styled(
-            " [Ctrl+2] Credenciales ",
+            " [Ctrl+2] Credentials ",
             tab_style(st.tab == SettingsTab::Credentials),
         ),
         Span::raw("  "),
         Span::styled(
-            format!(" [Ctrl+3] Respaldos ({}) ", ws.backups.len()),
+            format!(" [Ctrl+3] Backups ({}) ", ws.backups.len()),
             tab_style(st.tab == SettingsTab::Backups),
         ),
     ]);
@@ -915,7 +915,7 @@ fn render_settings(
             render_input_line(
                 frame,
                 rows[0],
-                "Autodestrucción: máx. intentos fallidos (0 = desactivado, 3..100)",
+                "Self-destruct: max failed attempts (0 = disabled, 3..100)",
                 &m_t,
                 m_c,
                 "0",
@@ -928,7 +928,7 @@ fn render_settings(
             render_input_line(
                 frame,
                 rows[1],
-                "Auto-bloqueo por inactividad en minutos (0 = desactivado)",
+                "Inactivity auto-lock in minutes (0 = disabled)",
                 &a_t,
                 a_c,
                 "5",
@@ -941,7 +941,7 @@ fn render_settings(
             render_input_line(
                 frame,
                 rows[2],
-                "Limpieza automática del portapapeles en segundos (0 = desactivado)",
+                "Automatic clipboard clear in seconds (0 = disabled)",
                 &c_t,
                 c_c,
                 "20",
@@ -957,7 +957,7 @@ fn render_settings(
             };
             frame.render_widget(
                 Paragraph::new(Line::from(vec![
-                    Span::styled(" Tema visual (←→/Espacio): ", palette.muted()),
+                    Span::styled(" Visual theme (←→/Space): ", palette.muted()),
                     Span::styled(format!(" < {} > ", app.theme_mode.label()), theme_style),
                 ])),
                 rows[3],
@@ -966,7 +966,7 @@ fn render_settings(
             frame.render_widget(
                 Paragraph::new(Span::styled(
                     format!(
-                        "{} Con autodestrucción activa, superar el límite elimina vault.bpv y todos los backups .bak.",
+                        "{} With self-destruct enabled, exceeding the limit deletes vault.bpv and all .bak backups.",
                         glyphs.warn
                     ),
                     palette.warning(),
@@ -992,10 +992,10 @@ fn render_settings(
             render_input_line(
                 frame,
                 rows[0],
-                "Contraseña maestra actual",
+                "Current master password",
                 &t0,
                 c0,
-                "Confirma tu contraseña actual",
+                "Confirm your current password",
                 st.cred_focus == 0,
                 palette,
                 glyphs,
@@ -1005,10 +1005,10 @@ fn render_settings(
             render_input_line(
                 frame,
                 rows[1],
-                "Nuevo usuario",
+                "New username",
                 &t1,
                 c1,
-                "Usuario",
+                "Username",
                 st.cred_focus == 1,
                 palette,
                 glyphs,
@@ -1018,10 +1018,10 @@ fn render_settings(
             render_input_line(
                 frame,
                 rows[2],
-                "Nueva contraseña maestra (mín. 8 caracteres)",
+                "New master password (min. 8 chars)",
                 &t2,
                 c2,
-                "Nueva contraseña",
+                "New password",
                 st.cred_focus == 2,
                 palette,
                 glyphs,
@@ -1029,13 +1029,13 @@ fn render_settings(
 
             let strength = evaluate_strength(st.new_password.as_str());
             let s_style = match strength.score {
-                StrengthLevel::MuyDebil | StrengthLevel::Debil => palette.error(),
-                StrengthLevel::Aceptable => palette.warning(),
-                StrengthLevel::Fuerte | StrengthLevel::MuyFuerte => palette.success(),
+                StrengthLevel::VeryWeak | StrengthLevel::Weak => palette.error(),
+                StrengthLevel::Fair => palette.warning(),
+                StrengthLevel::Strong | StrengthLevel::VeryStrong => palette.success(),
             };
             frame.render_widget(
                 Paragraph::new(Line::from(vec![
-                    Span::styled(" Fortaleza: ", palette.muted()),
+                    Span::styled(" Strength: ", palette.muted()),
                     Span::styled(
                         format!(
                             "{} {} ({:.0} bits)",
@@ -1053,10 +1053,10 @@ fn render_settings(
             render_input_line(
                 frame,
                 rows[4],
-                "Confirmar nueva contraseña maestra",
+                "Confirm new master password",
                 &t3,
                 c3,
-                "Repite la nueva contraseña",
+                "Re-enter the new password",
                 st.cred_focus == 3,
                 palette,
                 glyphs,
@@ -1066,13 +1066,13 @@ fn render_settings(
         SettingsTab::Backups => {
             let mut lines = vec![
                 Line::from(Span::styled(
-                    "Respaldos automáticos cifrados (máx. 3). Se destruyen también si salta autodestrucción.",
+                    "Automatic encrypted backups (max 3). Also wiped if self-destruct triggers.",
                     palette.muted(),
                 )),
                 Line::from(""),
             ];
             if ws.backups.is_empty() {
-                lines.push(Line::from("  Aún no hay respaldos locales. Pulsa 'b' para crear uno."));
+                lines.push(Line::from("  No local backups yet. Press 'b' to create one."));
             } else {
                 for (i, b) in ws.backups.iter().enumerate() {
                     let sel = i == st.backup_selected;
@@ -1095,7 +1095,7 @@ fn render_settings(
                 lines.push(Line::from(""));
                 lines.push(Line::from(Span::styled(
                     format!(
-                        " {} Pulsa Enter otra vez para confirmar restauración (reemplaza la bóveda actual).",
+                        " {} Press Enter again to confirm restore (replaces current vault).",
                         glyphs.warn
                     ),
                     palette.warning(),
@@ -1118,33 +1118,33 @@ fn render_settings(
     let footer = match st.tab {
         SettingsTab::Security => Line::from(vec![
             Span::styled(" Ctrl+1/2/3 ", palette.key_hint()),
-            Span::raw("Pestaña  "),
+            Span::raw("Tab  "),
             Span::styled("Tab/↑↓ ", palette.key_hint()),
-            Span::raw("Campo  "),
+            Span::raw("Field  "),
             Span::styled("Enter ", palette.key_hint()),
-            Span::raw("Guardar  "),
+            Span::raw("Save  "),
             Span::styled("Esc ", palette.key_hint()),
-            Span::raw("Cerrar"),
+            Span::raw("Close"),
         ]),
         SettingsTab::Credentials => Line::from(vec![
             Span::styled(" Ctrl+1/2/3 ", palette.key_hint()),
-            Span::raw("Pestaña  "),
+            Span::raw("Tab  "),
             Span::styled("Tab/↑↓ ", palette.key_hint()),
-            Span::raw("Campo  "),
+            Span::raw("Field  "),
             Span::styled("Enter ", palette.key_hint()),
-            Span::raw("Rotar credenciales  "),
+            Span::raw("Rotate credentials  "),
             Span::styled("Esc ", palette.key_hint()),
-            Span::raw("Cerrar"),
+            Span::raw("Close"),
         ]),
         SettingsTab::Backups => Line::from(vec![
             Span::styled(" Ctrl+1/2/3 ", palette.key_hint()),
-            Span::raw("Pestaña  "),
+            Span::raw("Tab  "),
             Span::styled("b ", palette.key_hint()),
-            Span::raw("Crear respaldo  "),
+            Span::raw("Create backup  "),
             Span::styled("Enter ", palette.key_hint()),
-            Span::raw("Restaurar  "),
+            Span::raw("Restore  "),
             Span::styled("Esc ", palette.key_hint()),
-            Span::raw("Cerrar"),
+            Span::raw("Close"),
         ]),
     };
     frame.render_widget(Paragraph::new(footer), chunks[3]);
@@ -1169,7 +1169,7 @@ fn render_help(
         .border_style(palette.border_active())
         .style(palette.surface())
         .title(Span::styled(
-            " Ayuda, Diagnóstico de Seguridad y Registro ",
+            " Help, Security Diagnostics & Log ",
             palette.title_active(),
         ));
     let inner = outer.inner(popup);
@@ -1183,30 +1183,30 @@ fn render_help(
 
     let ok_flag = |b: bool| {
         if b {
-            format!("{} Activo", glyphs.check)
+            format!("{} Active", glyphs.check)
         } else {
-            format!("{} Limitado por el SO", glyphs.warn)
+            format!("{} Limited by OS", glyphs.warn)
         }
     };
 
     let mut lines = vec![
-        Line::from(Span::styled("Atajos del Workspace", palette.title_active())),
-        Line::from("  ↑/↓ o j/k   Navegar entradas o desplazar detalle"),
-        Line::from("  Tab / Enter Cambiar panel (o abrir detalle en terminal estrecho)"),
-        Line::from("  /           Buscar por título, usuario, sitio, notas o #etiqueta"),
-        Line::from("  f / *       Filtrar solo favoritos / marcar o desmarcar favorito"),
-        Line::from("  n / e / d   Nueva credencial / Editar / Eliminar (con respaldo)"),
-        Line::from("  c / u / w   Copiar contraseña / usuario / sitio web"),
-        Line::from("  t / v / h   Copiar 2FA TOTP / Ver u ocultar contraseña / Historial"),
-        Line::from("  g           Abrir generador CSPRNG de contraseñas"),
-        Line::from("  x / i       Exportar bóveda (.bpe) / Importar .bpe con credenciales"),
-        Line::from("  s           Ajustes (autodestrucción, rotar credenciales, respaldos)"),
-        Line::from("  L / q       Bloquear sesión (zeroize RAM) / Salir de forma segura"),
+        Line::from(Span::styled("Workspace Shortcuts", palette.title_active())),
+        Line::from("  ↑/↓ or j/k  Navigate entries or scroll details"),
+        Line::from("  Tab / Enter Switch pane (or open details on narrow terminals)"),
+        Line::from("  /           Search by title, username, website, notes, or #tag"),
+        Line::from("  f / *       Filter favorites only / toggle favorite"),
+        Line::from("  n / e / d   New credential / Edit / Delete (with backup)"),
+        Line::from("  c / u / w   Copy password / username / website"),
+        Line::from("  t / v / h   Copy 2FA TOTP / Show or hide password / History"),
+        Line::from("  g           Open CSPRNG password generator"),
+        Line::from("  x / i       Export vault (.bpe) / Import .bpe with credentials"),
+        Line::from("  s           Settings (self-destruct, rotate credentials, backups)"),
+        Line::from("  L / q       Lock session (zeroize RAM) / Quit safely"),
         Line::from(""),
-        Line::from(Span::styled("Hardening Activo en Linux", palette.title_active())),
-        Line::from("  Criptografía    Argon2id + BLAKE3 + XChaCha20-Poly1305 (AAD)"),
+        Line::from(Span::styled("Active Linux Hardening", palette.title_active())),
+        Line::from("  Cryptography    Argon2id + BLAKE3 + XChaCha20-Poly1305 (AAD)"),
         Line::from(format!(
-            "  PR_SET_DUMPABLE {} (bloquea core dumps y ptrace no-root)",
+            "  PR_SET_DUMPABLE {} (blocks core dumps and non-root ptrace)",
             ok_flag(app.hardening.dumpable_disabled)
         )),
         Line::from(format!(
@@ -1217,17 +1217,17 @@ fn render_help(
             "  mlock (RAM)     {}",
             ok_flag(app.hardening.mlock_supported)
         )),
-        Line::from(format!("  Portapapeles    {}", app.clipboard_backend.label())),
-        Line::from(format!("  Ruta bóveda     {}", app.vault_path.display())),
+        Line::from(format!("  Clipboard       {}", app.clipboard_backend.label())),
+        Line::from(format!("  Vault path      {}", app.vault_path.display())),
         Line::from(""),
         Line::from(Span::styled(
-            format!("Registro durable de alertas y errores ({})", app.error_log.len()),
+            format!("Durable alert & error log ({})", app.error_log.len()),
             palette.title_active(),
         )),
     ];
 
     if app.error_log.is_empty() {
-        lines.push(Line::from(Span::styled("  Sin alertas registradas.", palette.muted())));
+        lines.push(Line::from(Span::styled("  No alerts recorded.", palette.muted())));
     } else {
         for item in &app.error_log {
             lines.push(Line::from(format!("  · {}", sanitize_single_line(item))));
@@ -1244,9 +1244,9 @@ fn render_help(
     frame.render_widget(
         Paragraph::new(Line::from(vec![
             Span::styled(" ↑↓ ", palette.key_hint()),
-            Span::raw("Desplazar  "),
+            Span::raw("Scroll  "),
             Span::styled("Esc / ? ", palette.key_hint()),
-            Span::raw("Cerrar"),
+            Span::raw("Close"),
         ])),
         chunks[1],
     );

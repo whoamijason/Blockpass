@@ -96,7 +96,7 @@ impl AuthState {
                     if vault_max_attempts > 0 && failed_attempts > 0 {
                         let left = u32::from(vault_max_attempts).saturating_sub(failed_attempts);
                         notice = Some(format!(
-                            "Autodestrucción activa: {failed_attempts} fallo(s) registrado(s), quedan {left} intento(s)."
+                            "Self-destruct active: {failed_attempts} failed attempt(s) recorded, {left} remaining."
                         ));
                     }
                 }
@@ -692,7 +692,7 @@ impl AppState {
                     let ct = self.clipboard_timer.take().unwrap();
                     let cleared = clear_clipboard_if_matches(&ct.secret_hash, ct.backend);
                     if cleared {
-                        self.set_banner(BannerKind::Info, "Portapapeles limpiado automáticamente.");
+                        self.set_banner(BannerKind::Info, "Clipboard cleared automatically.");
                     }
                 }
             }
@@ -709,7 +709,7 @@ impl AppState {
         };
 
         if should_lock {
-            self.lock_vault(Some("Bóveda bloqueada automáticamente por inactividad.".into()));
+            self.lock_vault(Some("Vault locked automatically due to inactivity.".into()));
         }
     }
 
@@ -840,7 +840,7 @@ impl AppState {
             }
             KeyCode::Enter if !is_repeat => {
                 if in_backoff {
-                    auth.error = Some("Espera unos segundos antes del siguiente intento.".into());
+                    auth.error = Some("Wait a few seconds before the next attempt.".into());
                     return None;
                 }
                 if auth.focus != AuthField::Submit {
@@ -882,7 +882,7 @@ impl AppState {
             let m = auth.max_attempts_input.as_str().trim().to_string();
             if u.is_empty() || p.is_empty() {
                 // Never burn an attempt on empty fields!
-                auth.error = Some("Ingresa tanto el usuario como la contraseña.".into());
+                auth.error = Some("Enter both username and password.".into());
                 return None;
             }
             (auth.mode, Zeroizing::new(u), Zeroizing::new(p), Zeroizing::new(c), m)
@@ -892,14 +892,14 @@ impl AppState {
             AuthMode::CreateVault => {
                 if password.as_str() != confirm.as_str() {
                     if let Screen::Auth(auth) = &mut self.screen {
-                        auth.error = Some("Las contraseñas no coinciden.".into());
+                        auth.error = Some("Passwords do not match.".into());
                     }
                     return None;
                 }
                 if password.chars().count() < 8 {
                     if let Screen::Auth(auth) = &mut self.screen {
                         auth.error = Some(
-                            "Usa una contraseña maestra de al menos 8 caracteres.".into(),
+                            "Use a master password of at least 8 characters.".into(),
                         );
                     }
                     return None;
@@ -914,7 +914,7 @@ impl AppState {
                     }
                 };
 
-                let req_id = self.alloc_req_id("Creando bóveda cifrada con Argon2id…");
+                let req_id = self.alloc_req_id("Creating encrypted vault with Argon2id…");
                 Some(WorkerRequest::CreateVault {
                     req_id,
                     vault_path: self.vault_path.clone(),
@@ -925,7 +925,7 @@ impl AppState {
                 })
             }
             AuthMode::Unlock => {
-                let req_id = self.alloc_req_id("Derivando clave segura con Argon2id…");
+                let req_id = self.alloc_req_id("Deriving secure key with Argon2id…");
                 Some(WorkerRequest::UnlockVault {
                     req_id,
                     vault_path: self.vault_path.clone(),
@@ -988,7 +988,7 @@ impl AppState {
                 self.should_quit = true;
             }
             KeyCode::Char('L') if !is_repeat => {
-                self.lock_vault(Some("Sesión bloqueada manualmente. Claves borradas de RAM.".into()));
+                self.lock_vault(Some("Session locked manually. Keys wiped from RAM.".into()));
             }
             KeyCode::Char('/') if !is_repeat => {
                 if let Screen::Workspace(ws) = &mut self.screen {
@@ -1347,7 +1347,7 @@ impl AppState {
         };
 
         if f.password.is_empty() {
-            f.error = Some("La contraseña es obligatoria.".into());
+            f.error = Some("Password is required.".into());
             f.focus = EntryFormField::Password;
             return None;
         }
@@ -1394,9 +1394,9 @@ impl AppState {
         ws.modal = None;
 
         let note = if editing_id.is_some() {
-            "Credencial actualizada y cifrada.".to_string()
+            "Credential updated and encrypted.".to_string()
         } else {
-            "Nueva credencial guardada y cifrada.".to_string()
+            "New credential saved and encrypted.".to_string()
         };
         self.build_save_request(false, note)
     }
@@ -1458,7 +1458,7 @@ impl AppState {
         }
 
         if let Some(secret) = copy_standalone {
-            self.copy_secret_with_timer(secret.as_str(), "Contraseña generada");
+            self.copy_secret_with_timer(secret.as_str(), "Generated password");
         }
         None
     }
@@ -1491,7 +1491,7 @@ impl AppState {
                 };
                 self.build_save_request(
                     true,
-                    format!("Eliminada '{removed_title}' (respaldo cifrado creado)."),
+                    format!("Deleted '{removed_title}' (encrypted backup created)."),
                 )
             }
             _ => None,
@@ -1562,10 +1562,10 @@ impl AppState {
         }
 
         if let Some(pwd) = copy_pwd {
-            self.copy_secret_with_timer(&pwd, "Contraseña anterior");
+            self.copy_secret_with_timer(&pwd, "Previous password");
         }
         if trigger_save {
-            return self.build_save_request(false, "Historial de contraseñas purgado.".into());
+            return self.build_save_request(false, "Password history purged.".into());
         }
         None
     }
@@ -1599,7 +1599,7 @@ impl AppState {
                     };
                     let path_str = ex.path.as_str().trim().to_string();
                     if path_str.is_empty() {
-                        ex.error = Some("Indica la ruta del archivo .bpe a crear.".into());
+                        ex.error = Some("Specify the destination .bpe file path.".into());
                         return None;
                     }
                     if ex.confirm_password.is_empty() {
@@ -1607,7 +1607,7 @@ impl AppState {
                             ex.focus = ExportField::ConfirmPassword;
                         } else {
                             ex.error = Some(
-                                "Confirma tu contraseña maestra actual para cifrar la exportación."
+                                "Confirm your current master password to encrypt the export."
                                     .into(),
                             );
                         }
@@ -1624,7 +1624,7 @@ impl AppState {
                         ws.payload.clone(),
                     )
                 };
-                let req_id = self.alloc_req_id("Cifrando exportación portable (.bpe)…");
+                let req_id = self.alloc_req_id("Encrypting portable export (.bpe)…");
                 Some(WorkerRequest::ExportVault {
                     req_id,
                     export_path: data.0,
@@ -1701,7 +1701,7 @@ impl AppState {
                         let report = ws.payload.merge_import(entries, strategy, now);
                         ws.reconcile_selection(None);
                         format!(
-                            "Importación completada: +{} nuevas, {} actualizadas, {} omitidas.",
+                            "Import complete: +{} added, {} updated, {} skipped.",
                             report.added, report.updated, report.skipped
                         )
                     };
@@ -1760,14 +1760,14 @@ impl AppState {
                         return None;
                     };
                     if path.as_str().trim().is_empty() {
-                        im.error = Some("Indica la ruta del archivo .bpe.".into());
+                        im.error = Some("Specify the .bpe file path.".into());
                         return None;
                     }
                     if username.as_str().trim().is_empty() {
                         if *focus == ImportField::Path {
                             *focus = ImportField::Username;
                         } else {
-                            im.error = Some("Ingresa el usuario de los datos exportados.".into());
+                            im.error = Some("Enter the username for the exported data.".into());
                         }
                         return None;
                     }
@@ -1776,7 +1776,7 @@ impl AppState {
                             *focus = ImportField::Password;
                         } else {
                             im.error =
-                                Some("Ingresa la contraseña de los datos exportados.".into());
+                                Some("Enter the password for the exported data.".into());
                         }
                         return None;
                     }
@@ -1787,7 +1787,7 @@ impl AppState {
                     )
                 };
 
-                let req_id = self.alloc_req_id("Verificando y descifrando archivo .bpe…");
+                let req_id = self.alloc_req_id("Verifying and decrypting .bpe file…");
                 Some(WorkerRequest::InspectImport {
                     req_id,
                     import_path: creds.0,
@@ -1950,14 +1950,14 @@ impl AppState {
                     let auto_lock = match st.auto_lock_input.as_str().trim().parse::<u16>() {
                         Ok(v) if v <= 1440 => v,
                         _ => {
-                            st.error = Some("Auto-bloqueo debe ser 0 (desactivado) o 1..1440 min.".into());
+                            st.error = Some("Auto-lock must be 0 (disabled) or 1..1440 min.".into());
                             return None;
                         }
                     };
                     let clip_secs = match st.clip_clear_input.as_str().trim().parse::<u16>() {
                         Ok(v) if v <= 300 => v,
                         _ => {
-                            st.error = Some("Limpieza de portapapeles debe ser 0 o 1..300 s.".into());
+                            st.error = Some("Clipboard clear timeout must be 0 or 1..300 s.".into());
                             return None;
                         }
                     };
@@ -1968,9 +1968,9 @@ impl AppState {
                     max_att
                 };
                 let note = if parsed == 0 {
-                    "Ajustes guardados (autodestrucción desactivada).".to_string()
+                    "Settings saved (self-destruct disabled).".to_string()
                 } else {
-                    format!("Ajustes guardados (autodestrucción tras {parsed} intentos fallidos).")
+                    format!("Settings saved (self-destruct after {parsed} failed attempts).")
                 };
                 self.build_save_request(false, note)
             }
@@ -2038,19 +2038,19 @@ impl AppState {
                         return None;
                     };
                     if st.current_password.is_empty() {
-                        st.error = Some("Ingresa tu contraseña maestra actual.".into());
+                        st.error = Some("Enter your current master password.".into());
                         return None;
                     }
                     if st.new_username.as_str().trim().is_empty() {
-                        st.error = Some("El nuevo usuario no puede estar vacío.".into());
+                        st.error = Some("New username cannot be empty.".into());
                         return None;
                     }
                     if st.new_password.as_str().chars().count() < 8 {
-                        st.error = Some("La nueva contraseña debe tener al menos 8 caracteres.".into());
+                        st.error = Some("New password must be at least 8 characters.".into());
                         return None;
                     }
                     if st.new_password.as_str() != st.confirm_new_password.as_str() {
-                        st.error = Some("La confirmación de la nueva contraseña no coincide.".into());
+                        st.error = Some("New password confirmation does not match.".into());
                         return None;
                     }
                     (
@@ -2064,7 +2064,7 @@ impl AppState {
                     )
                 };
 
-                let req_id = self.alloc_req_id("Rotando credenciales maestras con Argon2id…");
+                let req_id = self.alloc_req_id("Rotating master credentials with Argon2id…");
                 Some(WorkerRequest::RotateCredentials {
                     req_id,
                     vault_path: self.vault_path.clone(),
@@ -2146,8 +2146,8 @@ impl AppState {
                     return None;
                 };
                 match res {
-                    Ok(_) => self.set_banner(BannerKind::Success, "Respaldo cifrado local creado."),
-                    Err(e) => self.set_banner(BannerKind::Error, format!("Error creando respaldo: {e}")),
+                    Ok(_) => self.set_banner(BannerKind::Success, "Local encrypted backup created."),
+                    Err(e) => self.set_banner(BannerKind::Error, format!("Failed to create backup: {e}")),
                 }
                 None
             }
@@ -2171,7 +2171,7 @@ impl AppState {
                         ws.master_key.clone_key(),
                     )
                 };
-                let req_id = self.alloc_req_id("Restaurando respaldo cifrado…");
+                let req_id = self.alloc_req_id("Restoring encrypted backup…");
                 Some(WorkerRequest::RestoreBackup {
                     req_id,
                     vault_path: self.vault_path.clone(),
@@ -2200,9 +2200,9 @@ impl AppState {
             }
         }?;
         let note = if changed {
-            "Marcado como favorito."
+            "Marked as favorite."
         } else {
-            "Quitado de favoritos."
+            "Removed from favorites."
         };
         self.build_save_request(false, note.into())
     }
@@ -2217,26 +2217,26 @@ impl AppState {
                 return;
             };
             match target {
-                CopyTarget::Password => Some((Zeroizing::new(entry.password.clone()), "Contraseña")),
+                CopyTarget::Password => Some((Zeroizing::new(entry.password.clone()), "Password")),
                 CopyTarget::Username => entry
                     .username
                     .as_ref()
-                    .map(|u| (Zeroizing::new(u.clone()), "Usuario")),
+                    .map(|u| (Zeroizing::new(u.clone()), "Username")),
                 CopyTarget::Website => entry
                     .website
                     .as_ref()
-                    .map(|w| (Zeroizing::new(w.clone()), "Sitio web")),
+                    .map(|w| (Zeroizing::new(w.clone()), "Website")),
                 CopyTarget::Totp => entry.totp.as_ref().and_then(|cfg| {
                     generate_totp(cfg, now_unix)
                         .ok()
-                        .map(|c| (Zeroizing::new(c.code), "Código 2FA"))
+                        .map(|c| (Zeroizing::new(c.code), "2FA code"))
                 }),
             }
         };
 
         match extracted {
             Some((secret, label)) => self.copy_secret_with_timer(&secret, label),
-            None => self.set_banner(BannerKind::Info, "Esta entrada no tiene ese campo configurado."),
+            None => self.set_banner(BannerKind::Info, "This entry does not have that field set."),
         }
     }
 
@@ -2260,13 +2260,13 @@ impl AppState {
                     label: label.to_string(),
                 });
                 let suffix = if clear_secs > 0 {
-                    format!(" · se limpia en {clear_secs}s")
+                    format!(" · clears in {clear_secs}s")
                 } else {
                     String::new()
                 };
                 self.set_banner(
                     BannerKind::Success,
-                    format!("{label} copiada vía {}{suffix}.", backend.label()),
+                    format!("{label} copied via {}{suffix}.", backend.label()),
                 );
             }
             Err(err) => {
@@ -2288,7 +2288,7 @@ impl AppState {
             ),
             _ => return None,
         };
-        let req_id = self.alloc_req_id("Guardando bóveda cifrada…");
+        let req_id = self.alloc_req_id("Saving encrypted vault…");
         Some(WorkerRequest::SaveVault {
             req_id,
             vault_path: self.vault_path.clone(),
@@ -2359,10 +2359,10 @@ impl AppState {
                 } else if created {
                     self.set_banner(
                         BannerKind::Success,
-                        "Bóveda cifrada creada correctamente. Pulsa 'n' para añadir tu primera contraseña.",
+                        "Encrypted vault created successfully. Press 'n' to add your first password.",
                     );
                 } else {
-                    self.set_banner(BannerKind::Success, "Bóveda desbloqueada.");
+                    self.set_banner(BannerKind::Success, "Vault unlocked.");
                 }
             }
 
@@ -2421,7 +2421,7 @@ impl AppState {
                 self.set_banner(
                     BannerKind::Success,
                     format!(
-                        "Exportadas {entry_count} entrada(s) cifradas en {}.",
+                        "Exported {entry_count} encrypted entry/entries to {}.",
                         path.display()
                     ),
                 );
@@ -2457,7 +2457,7 @@ impl AppState {
                 }
                 self.set_banner(
                     BannerKind::Success,
-                    "Credenciales maestras rotadas y bóveda re-cifrada.",
+                    "Master credentials rotated and vault re-encrypted.",
                 );
             }
 
@@ -2470,7 +2470,7 @@ impl AppState {
             } => {
                 if requires_relogin {
                     self.lock_vault(Some(
-                        "Respaldo restaurado. Inicia sesión con las credenciales de ese respaldo."
+                        "Backup restored. Sign in with that backup's credentials."
                             .into(),
                     ));
                 } else if let (Screen::Workspace(ws), Some(new_payload)) = (&mut self.screen, payload)
@@ -2480,7 +2480,7 @@ impl AppState {
                     ws.backups = backups;
                     ws.modal = None;
                     ws.reconcile_selection(None);
-                    self.set_banner(BannerKind::Success, "Respaldo cifrado restaurado correctamente.");
+                    self.set_banner(BannerKind::Success, "Encrypted backup restored successfully.");
                 }
             }
 
@@ -2589,9 +2589,9 @@ pub fn parse_max_attempts(raw: &str) -> Result<u16, String> {
     }
     let val = raw
         .parse::<u16>()
-        .map_err(|_| "El límite de intentos debe ser un número (0 = desactivado, o >= 3).".to_string())?;
+        .map_err(|_| "Attempt limit must be a number (0 = disabled, or >= 3).".to_string())?;
     if !(3..=100).contains(&val) {
-        return Err("Elige 0 (desactivado) o un límite entre 3 y 100 intentos.".to_string());
+        return Err("Choose 0 (disabled) or a limit between 3 and 100 attempts.".to_string());
     }
     Ok(val)
 }
