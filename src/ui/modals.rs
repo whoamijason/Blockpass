@@ -849,7 +849,7 @@ fn render_settings(
     glyphs: Glyphs,
 ) {
     let w = area.width.saturating_sub(4).clamp(40, 74);
-    let h = area.height.saturating_sub(2).clamp(20, 26);
+    let h = area.height.saturating_sub(2).clamp(20, 28);
     let popup = centered_rect_fixed(w, h, area);
     frame.render_widget(Clear, popup);
 
@@ -906,8 +906,9 @@ fn render_settings(
                     Constraint::Length(3), // max attempts
                     Constraint::Length(3), // auto lock
                     Constraint::Length(3), // clipboard clear
+                    Constraint::Length(3), // confirm master password (if changing limit)
                     Constraint::Length(2), // theme selector
-                    Constraint::Min(2),    // warning note
+                    Constraint::Min(1),    // warning note
                 ])
                 .split(chunks[1]);
 
@@ -950,7 +951,22 @@ fn render_settings(
                 glyphs,
             );
 
-            let theme_style = if st.security_focus == 3 {
+            let (p_t, p_c) = st
+                .security_confirm_password
+                .display_and_caret(false, glyphs.ascii);
+            render_input_line(
+                frame,
+                rows[3],
+                "Master password (required only to change self-destruct limit)",
+                &p_t,
+                p_c,
+                "Confirm password if modifying limit",
+                st.security_focus == 3,
+                palette,
+                glyphs,
+            );
+
+            let theme_style = if st.security_focus == 4 {
                 palette.selected_row()
             } else {
                 palette.surface()
@@ -960,19 +976,19 @@ fn render_settings(
                     Span::styled(" Visual theme (←→/Space): ", palette.muted()),
                     Span::styled(format!(" < {} > ", app.theme_mode.label()), theme_style),
                 ])),
-                rows[3],
+                rows[4],
             );
 
             frame.render_widget(
                 Paragraph::new(Span::styled(
                     format!(
-                        "{} With self-destruct enabled, exceeding the limit deletes vault.bpv and all .bak backups.",
+                        "{} Reaching the limit wipes vault.bpv, backups, and Guardian pepper.",
                         glyphs.warn
                     ),
                     palette.warning(),
                 ))
                 .wrap(Wrap { trim: true }),
-                rows[4],
+                rows[5],
             );
         }
 
@@ -1189,6 +1205,22 @@ fn render_help(
         }
     };
 
+    let guard_status = match &app.screen {
+        crate::app::Screen::Workspace(ws) if ws.header.is_guardian_protected() => {
+            format!(
+                "{} Guardian Isolated (blockpassd + BLKP v2 split-key)",
+                glyphs.check
+            )
+        }
+        crate::app::Screen::Workspace(_) => {
+            format!("{} BLKP v2 Embedded BLAKE3 Ratchet (standalone)", glyphs.check)
+        }
+        _ if app.guardian_available => {
+            format!("{} blockpassd reachable", glyphs.check)
+        }
+        _ => format!("{} Standalone mode", glyphs.warn),
+    };
+
     let mut lines = vec![
         Line::from(Span::styled("Workspace Shortcuts", palette.title_active())),
         Line::from("  ↑/↓ or j/k  Navigate entries or scroll details"),
@@ -1205,6 +1237,7 @@ fn render_help(
         Line::from(""),
         Line::from(Span::styled("Active Linux Hardening", palette.title_active())),
         Line::from("  Cryptography    Argon2id + BLAKE3 + XChaCha20-Poly1305 (AAD)"),
+        Line::from(format!("  Attempt guard   {guard_status}")),
         Line::from(format!(
             "  PR_SET_DUMPABLE {} (blocks core dumps and non-root ptrace)",
             ok_flag(app.hardening.dumpable_disabled)

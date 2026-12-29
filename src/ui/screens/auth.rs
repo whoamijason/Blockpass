@@ -67,11 +67,15 @@ pub fn render(
                 ])
                 .split(inner);
 
+            let mode_label = if auth.vault_guardian_protected {
+                "BLKP v2 · Guardian Isolated (/var/lib/blockpass)"
+            } else if auth.vault_is_legacy_v1 {
+                "BLKP v1 · Auto-upgrades to v2 Ratchet on unlock"
+            } else {
+                "BLKP v2 · Embedded BLAKE3 Hash-Chain Ratchet"
+            };
             let header_lines = vec![
-                Line::from(Span::styled(
-                    "Argon2id + XChaCha20-Poly1305 · 100% Local Offline",
-                    palette.muted(),
-                )),
+                Line::from(Span::styled(mode_label, palette.muted())),
                 Line::from(vec![
                     Span::styled("Vault: ", palette.muted()),
                     Span::raw(vault_label),
@@ -143,11 +147,13 @@ pub fn render(
                 ])
                 .split(inner);
 
+            let guard_line = if !app.prefer_standalone && app.guardian_available {
+                "Guardian active (blockpassd): isolated OS attempt counter + split-key."
+            } else {
+                "Standalone BLKP v2: embedded BLAKE3 hash-chain ratchet (no .attempts file)."
+            };
             let intro = vec![
-                Line::from(Span::styled(
-                    "Create your master credentials (both derive the encryption key).",
-                    palette.muted(),
-                )),
+                Line::from(Span::styled(guard_line, palette.muted())),
                 Line::from(vec![
                     Span::styled("File: ", palette.muted()),
                     Span::raw(vault_label),

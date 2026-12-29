@@ -4,9 +4,10 @@ pub mod hardening;
 
 use directories::ProjectDirs;
 use rand::{rngs::OsRng, RngCore};
-use std::fs::{self, OpenOptions};
+use std::fs::{self, File, OpenOptions};
 use std::io::Write;
 use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt, PermissionsExt};
+use std::os::unix::io::AsRawFd;
 use std::path::{Path, PathBuf};
 use thiserror::Error;
 
@@ -25,6 +26,51 @@ pub enum StorageError {
     InvalidBackup(String),
     #[error("corrupted local state: {0}")]
     CorruptState(String),
+}
+
+/// Exclusive BSD `flock(LOCK_EX)` held on a vault's parent directory.
+///
+/// Locking the directory inode rather than `vault.bpv` directly guarantees mutual
+/// exclusion across both in-place `pwrite` ratchet updates AND atomic `rename`
+/// replacements, closing multi-process race conditions without creating dotfiles.
+pub struct VaultDirLock {
+    _dir_file: File,
+}
+
+impl VaultDirLock {
+    pub fn acquire_for_vault(vault_path: &Path) -> Result<Self, StorageError> {
+        let parent = vault_path
+            .parent()
+            .filter(|p| !p.as_os_str().is_empty())
+            .unwrap_or_else(|| Path::new("."));
+        Self::acquire_dir(parent)
+    }
+
+    pub fn acquire_dir(dir: &Path) -> Result<Self, StorageError> {
+        let meta = fs::symlink_metadata(dir)?;
+        if meta.file_type().is_symlink() {
+            return Err(StorageError::SymlinkRefused);
+        }
+        let dir_file = OpenOptions::new()
+            .read(true)
+            .custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW)
+            .open(dir)?;
+        let rc = unsafe { libc::flock(dir_file.as_raw_fd(), libc::LOCK_EX) };
+        if rc != 0 {
+            return Err(StorageError::Io(std::io::Error::last_os_error()));
+        }
+        Ok(Self {
+            _dir_file: dir_file,
+        })
+    }
+}
+
+impl Drop for VaultDirLock {
+    fn drop(&mut self) {
+        unsafe {
+            let _ = libc::flock(self._dir_file.as_raw_fd(), libc::LOCK_UN);
+        }
+    }
 }
 
 pub fn default_vault_path() -> PathBuf {
@@ -48,7 +94,9 @@ pub fn backups_dir_for(vault_path: &Path) -> PathBuf {
         .join("backups")
 }
 
-pub fn attempts_path_for(vault_path: &Path) -> PathBuf {
+/// Legacy v1 attempts path retained strictly for v1 -> v2 migration and secure cleanup.
+/// BLKP v2 vaults NEVER create or rely on this file.
+pub fn legacy_attempts_path_for(vault_path: &Path) -> PathBuf {
     let parent = vault_path.parent().unwrap_or_else(|| Path::new("."));
     let stem = vault_path
         .file_name()
@@ -97,6 +145,12 @@ pub fn read_regular_file(path: &Path) -> Result<Vec<u8>, StorageError> {
     if meta.file_type().is_symlink() {
         return Err(StorageError::SymlinkRefused);
     }
+    if !meta.file_type().is_file() {
+        return Err(StorageError::Io(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            "not a regular file",
+        )));
+    }
     if meta.len() as usize > MAX_DOCUMENT_LEN {
         return Err(StorageError::FileTooLarge);
     }
@@ -109,9 +163,35 @@ pub fn read_regular_file(path: &Path) -> Result<Vec<u8>, StorageError> {
     Ok(buf)
 }
 
+/// Opens a regular file read+write without following symlinks and enforcing MAX_DOCUMENT_LEN.
+pub fn open_regular_file_rw(path: &Path) -> Result<File, StorageError> {
+    let meta = fs::symlink_metadata(path)?;
+    if meta.file_type().is_symlink() {
+        return Err(StorageError::SymlinkRefused);
+    }
+    if !meta.file_type().is_file() {
+        return Err(StorageError::Io(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            "not a regular file",
+        )));
+    }
+    if meta.len() as usize > MAX_DOCUMENT_LEN {
+        return Err(StorageError::FileTooLarge);
+    }
+    let file = OpenOptions::new()
+        .read(true)
+        .write(true)
+        .custom_flags(libc::O_NOFOLLOW)
+        .open(path)?;
+    Ok(file)
+}
+
 /// Atomically writes `data` to `path` with mode `0600`, `O_NOFOLLOW`, `fsync(file)`, `rename`, and `fsync(dir)`.
 pub fn atomic_write_0600(path: &Path, data: &[u8]) -> Result<(), StorageError> {
-    let parent = path.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or_else(|| Path::new("."));
+    let parent = path
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."));
     ensure_secure_dir(parent)?;
 
     if let Ok(meta) = fs::symlink_metadata(path) {

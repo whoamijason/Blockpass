@@ -8,7 +8,7 @@ use uuid::Uuid;
 use zeroize::{Zeroize, Zeroizing};
 
 use crate::app::text_input::TextInput;
-use crate::app::worker::{WorkerRequest, WorkerResponse};
+use crate::app::worker::{AttemptScope, WorkerRequest, WorkerResponse};
 use crate::clipboard::{
     clear_clipboard_if_matches, copy_to_clipboard, detect_backend, hash_clipboard_secret,
     ClipboardBackend,
@@ -16,14 +16,15 @@ use crate::clipboard::{
 use crate::crypto::format::{DocumentHeader, KdfParams};
 use crate::crypto::generator::{generate_password, PasswordGenMode, PasswordGenOptions};
 use crate::crypto::totp::{generate_totp, parse_totp_input};
-use crate::crypto::{peek_header, MasterKey};
+use crate::crypto::MasterKey;
 use crate::domain::{
     EntryDraft, ImportPreview, ImportStrategy, VaultEntry, VaultPayload,
 };
-use crate::storage::attempts::{read_attempts, FailureOutcome};
+use crate::guardian::client::GuardianClient;
+use crate::guardian::protocol::GuardianResponse;
+use crate::storage::attempts::{inspect_vault_attempts, AttemptError, FailureOutcome};
 use crate::storage::backups::{create_encrypted_backup, list_backups, BackupInfo};
 use crate::storage::hardening::HardeningReport;
-use crate::storage::read_regular_file;
 use crate::ui::theme::ThemeMode;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -77,28 +78,100 @@ pub struct AuthState {
     pub notice: Option<String>,
     pub vault_max_attempts: u16,
     pub failed_attempts: u32,
+    pub vault_guardian_protected: bool,
+    pub vault_is_legacy_v1: bool,
+    pub vault_tampered: bool,
     pub backoff_until: Option<Instant>,
 }
 
 impl AuthState {
-    pub fn for_vault(vault_path: &std::path::Path) -> Self {
+    pub fn for_vault(vault_path: &std::path::Path, guardian: &GuardianClient) -> Self {
         let mut vault_max_attempts = 0u16;
         let mut failed_attempts = 0u32;
+        let mut vault_guardian_protected = false;
+        let mut vault_is_legacy_v1 = false;
+        let mut vault_tampered = false;
+        let mut error = None;
         let mut notice = None;
 
         let mode = if vault_path.exists() {
-            if let Ok(raw) = read_regular_file(vault_path) {
-                if let Ok(h) = peek_header(&raw) {
-                    vault_max_attempts = h.max_failed_attempts;
-                    if let Some(rec) = read_attempts(vault_path, &h.vault_id) {
-                        failed_attempts = rec.failed_attempts;
+            match inspect_vault_attempts(vault_path) {
+                Ok(info) => {
+                    vault_max_attempts = info.header.max_failed_attempts;
+                    failed_attempts = info.failed_attempts;
+                    vault_guardian_protected = info.header.is_guardian_protected();
+                    vault_is_legacy_v1 = info.is_legacy_v1;
+
+                    if vault_guardian_protected {
+                        match guardian.get_status(info.header.vault_id) {
+                            Ok(GuardianResponse::Status {
+                                exists: true,
+                                destroyed: true,
+                                ..
+                            }) => {
+                                vault_tampered = true;
+                                error = Some(
+                                    "Vault was self-destructed by Guardian; existing file can no longer be decrypted."
+                                        .into(),
+                                );
+                            }
+                            Ok(GuardianResponse::Status {
+                                exists: true,
+                                tampered: true,
+                                ..
+                            }) => {
+                                vault_tampered = true;
+                                error = Some(
+                                    "Guardian state integrity violation detected; unlock refused (fail-closed)."
+                                        .into(),
+                                );
+                            }
+                            Ok(GuardianResponse::Status {
+                                exists: true,
+                                destroyed: false,
+                                failed_attempts: g_failed,
+                                max_attempts: g_max,
+                                tampered: false,
+                            }) => {
+                                failed_attempts = failed_attempts.max(g_failed);
+                                vault_max_attempts = g_max;
+                            }
+                            Ok(GuardianResponse::Status { exists: false, .. }) => {
+                                error = Some(
+                                    "No Guardian record found for this vault (wrong user/machine or already destroyed)."
+                                        .into(),
+                                );
+                            }
+                            Ok(_) => {}
+                            Err(_) => {
+                                notice = Some(
+                                    "Guardian service (blockpassd) is unavailable. Start it with: sudo systemctl start blockpassd.socket"
+                                        .into(),
+                                );
+                            }
+                        }
                     }
-                    if vault_max_attempts > 0 && failed_attempts > 0 {
+
+                    if error.is_none() && notice.is_none() && vault_max_attempts > 0 && failed_attempts > 0 {
                         let left = u32::from(vault_max_attempts).saturating_sub(failed_attempts);
-                        notice = Some(format!(
-                            "Self-destruct active: {failed_attempts} failed attempt(s) recorded, {left} remaining."
-                        ));
+                        if left == 0 {
+                            notice = Some(
+                                "Attempt limit already reached: next check will wipe the vault."
+                                    .into(),
+                            );
+                        } else {
+                            notice = Some(format!(
+                                "Self-destruct active: {failed_attempts} failed attempt(s) recorded, {left} remaining."
+                            ));
+                        }
                     }
+                }
+                Err(AttemptError::Tampered(reason)) => {
+                    vault_tampered = true;
+                    error = Some(reason);
+                }
+                Err(e) => {
+                    error = Some(e.to_string());
                 }
             }
             AuthMode::Unlock
@@ -114,10 +187,13 @@ impl AuthState {
             max_attempts_input: TextInput::plain("5"),
             reveal_password: false,
             focus: AuthField::Username,
-            error: None,
+            error,
             notice,
             vault_max_attempts,
             failed_attempts,
+            vault_guardian_protected,
+            vault_is_legacy_v1,
+            vault_tampered,
             backoff_until: None,
         }
     }
@@ -431,6 +507,7 @@ pub struct SettingsModal {
     pub max_attempts_input: TextInput,
     pub auto_lock_input: TextInput,
     pub clip_clear_input: TextInput,
+    pub security_confirm_password: TextInput,
     // Tab 1: Credentials rotation
     pub cred_focus: usize,
     pub current_password: TextInput,
@@ -451,6 +528,7 @@ impl SettingsModal {
             max_attempts_input: TextInput::plain(ws.header.max_failed_attempts.to_string()),
             auto_lock_input: TextInput::plain(ws.payload.settings.auto_lock_minutes.to_string()),
             clip_clear_input: TextInput::plain(ws.payload.settings.clipboard_clear_secs.to_string()),
+            security_confirm_password: TextInput::secret(""),
             cred_focus: 0,
             current_password: TextInput::secret(""),
             new_username: TextInput::plain(ws.active_username.as_str()),
@@ -566,6 +644,9 @@ pub struct PendingOp {
 pub struct AppState {
     pub vault_path: PathBuf,
     pub kdf_params: KdfParams,
+    pub guardian: GuardianClient,
+    pub prefer_standalone: bool,
+    pub guardian_available: bool,
     pub screen: Screen,
     pub theme_mode: ThemeMode,
     pub ascii_mode: bool,
@@ -589,10 +670,32 @@ impl AppState {
         ascii_mode: bool,
         hardening: HardeningReport,
     ) -> Self {
-        let auth = AuthState::for_vault(&vault_path);
+        Self::with_guardian(
+            vault_path,
+            theme_mode,
+            ascii_mode,
+            hardening,
+            GuardianClient::system_default(),
+            false,
+        )
+    }
+
+    pub fn with_guardian(
+        vault_path: PathBuf,
+        theme_mode: ThemeMode,
+        ascii_mode: bool,
+        hardening: HardeningReport,
+        guardian: GuardianClient,
+        prefer_standalone: bool,
+    ) -> Self {
+        let guardian_available = guardian.is_available();
+        let auth = AuthState::for_vault(&vault_path, &guardian);
         Self {
             vault_path,
             kdf_params: KdfParams::PRODUCTION,
+            guardian,
+            prefer_standalone,
+            guardian_available,
             screen: Screen::Auth(Box::new(auth)),
             theme_mode,
             ascii_mode,
@@ -658,7 +761,8 @@ impl AppState {
         if let Screen::Workspace(ws) = &mut self.screen {
             ws.zeroize_sensitive();
         }
-        let mut auth = AuthState::for_vault(&self.vault_path);
+        self.guardian_available = self.guardian.is_available();
+        let mut auth = AuthState::for_vault(&self.vault_path, &self.guardian);
         if notice.is_some() {
             auth.notice = notice;
         }
@@ -760,6 +864,7 @@ impl AppState {
                                     0 => st.max_attempts_input.insert_paste(pasted),
                                     1 => st.auto_lock_input.insert_paste(pasted),
                                     2 => st.clip_clear_input.insert_paste(pasted),
+                                    3 => st.security_confirm_password.insert_paste(pasted),
                                     _ => {}
                                 },
                                 SettingsTab::Credentials => match st.cred_focus {
@@ -922,6 +1027,8 @@ impl AppState {
                     password,
                     max_failed_attempts: max_attempts,
                     kdf: self.kdf_params,
+                    guardian: self.guardian.clone(),
+                    prefer_standalone: self.prefer_standalone,
                 })
             }
             AuthMode::Unlock => {
@@ -931,6 +1038,7 @@ impl AppState {
                     vault_path: self.vault_path.clone(),
                     username,
                     password,
+                    guardian: self.guardian.clone(),
                 })
             }
         }
@@ -1615,27 +1723,25 @@ impl AppState {
                     }
                     (
                         expand_tilde(&path_str),
+                        ws.header.clone(),
                         ws.active_username.clone(),
                         Zeroizing::new(ex.confirm_password.as_str().to_string()),
-                        ws.header.salt,
-                        ws.header.kdf,
                         ws.master_key.clone_key(),
-                        ws.header.vault_id,
                         ws.payload.clone(),
                     )
                 };
                 let req_id = self.alloc_req_id("Encrypting portable export (.bpe)…");
                 Some(WorkerRequest::ExportVault {
                     req_id,
+                    vault_path: self.vault_path.clone(),
+                    vault_header: data.1,
                     export_path: data.0,
-                    active_username: data.1,
-                    confirm_password: data.2,
-                    expected_salt: data.3,
-                    expected_kdf: data.4,
-                    expected_key: data.5,
-                    vault_id: data.6,
+                    active_username: data.2,
+                    confirm_password: data.3,
+                    expected_key: data.4,
                     kdf: self.kdf_params,
-                    payload: data.7,
+                    payload: data.5,
+                    guardian: self.guardian.clone(),
                 })
             }
             _ => {
@@ -1784,15 +1890,19 @@ impl AppState {
                         expand_tilde(path.as_str().trim()),
                         Zeroizing::new(username.as_str().trim().to_string()),
                         Zeroizing::new(password.as_str().to_string()),
+                        ws.header.clone(),
                     )
                 };
 
                 let req_id = self.alloc_req_id("Verifying and decrypting .bpe file…");
                 Some(WorkerRequest::InspectImport {
                     req_id,
+                    vault_path: self.vault_path.clone(),
+                    vault_header: creds.3,
                     import_path: creds.0,
                     username: creds.1,
                     password: creds.2,
+                    guardian: self.guardian.clone(),
                 })
             }
             _ => {
@@ -1909,7 +2019,7 @@ impl AppState {
             KeyCode::Tab | KeyCode::Down => {
                 if let Screen::Workspace(ws) = &mut self.screen {
                     if let Some(ModalState::Settings(st)) = &mut ws.modal {
-                        st.security_focus = (st.security_focus + 1) % 4;
+                        st.security_focus = (st.security_focus + 1) % 5;
                     }
                 }
                 None
@@ -1917,7 +2027,7 @@ impl AppState {
             KeyCode::BackTab | KeyCode::Up => {
                 if let Screen::Workspace(ws) = &mut self.screen {
                     if let Some(ModalState::Settings(st)) = &mut ws.modal {
-                        st.security_focus = (st.security_focus + 3) % 4;
+                        st.security_focus = (st.security_focus + 4) % 5;
                     }
                 }
                 None
@@ -1926,14 +2036,28 @@ impl AppState {
                 if !is_repeat
                     && matches!(
                         &self.screen,
-                        Screen::Workspace(ws) if matches!(&ws.modal, Some(ModalState::Settings(st)) if st.security_focus == 3)
+                        Screen::Workspace(ws) if matches!(&ws.modal, Some(ModalState::Settings(st)) if st.security_focus == 4)
                     ) =>
             {
                 self.theme_mode = self.theme_mode.next();
                 None
             }
             KeyCode::Enter if !is_repeat => {
-                let parsed = {
+                struct UpdateLimitParams {
+                    header: DocumentHeader,
+                    active_username: Zeroizing<String>,
+                    confirm_password: Zeroizing<String>,
+                    expected_key: MasterKey,
+                    new_max: u16,
+                    payload: VaultPayload,
+                    note: String,
+                }
+                enum PolicyAction {
+                    SimpleSave(String),
+                    UpdateLimit(Box<UpdateLimitParams>),
+                }
+
+                let action = {
                     let Screen::Workspace(ws) = &mut self.screen else {
                         return None;
                     };
@@ -1961,30 +2085,73 @@ impl AppState {
                             return None;
                         }
                     };
-                    ws.header.max_failed_attempts = max_att;
+
+                    let limit_changed = max_att != ws.header.max_failed_attempts;
+                    if limit_changed && st.security_confirm_password.is_empty() {
+                        st.error = Some(
+                            "Confirm your master password to change the self-destruct limit.".into(),
+                        );
+                        st.security_focus = 3;
+                        return None;
+                    }
+
                     ws.payload.settings.auto_lock_minutes = auto_lock;
                     ws.payload.settings.clipboard_clear_secs = clip_secs;
-                    ws.modal = None;
-                    max_att
+
+                    let note = if max_att == 0 {
+                        "Settings saved (self-destruct disabled).".to_string()
+                    } else {
+                        format!("Settings saved (self-destruct after {max_att} failed attempts).")
+                    };
+
+                    if limit_changed {
+                        let confirm = Zeroizing::new(st.security_confirm_password.as_str().to_string());
+                        PolicyAction::UpdateLimit(Box::new(UpdateLimitParams {
+                            header: ws.header.clone(),
+                            active_username: ws.active_username.clone(),
+                            confirm_password: confirm,
+                            expected_key: ws.master_key.clone_key(),
+                            new_max: max_att,
+                            payload: ws.payload.clone(),
+                            note,
+                        }))
+                    } else {
+                        ws.modal = None;
+                        PolicyAction::SimpleSave(note)
+                    }
                 };
-                let note = if parsed == 0 {
-                    "Settings saved (self-destruct disabled).".to_string()
-                } else {
-                    format!("Settings saved (self-destruct after {parsed} failed attempts).")
-                };
-                self.build_save_request(false, note)
+
+                match action {
+                    PolicyAction::SimpleSave(note) => self.build_save_request(false, note),
+                    PolicyAction::UpdateLimit(p) => {
+                        let req_id = self.alloc_req_id("Verifying password and updating policy…");
+                        Some(WorkerRequest::UpdateSecurityPolicy {
+                            req_id,
+                            vault_path: self.vault_path.clone(),
+                            header: p.header,
+                            active_username: p.active_username,
+                            confirm_password: p.confirm_password,
+                            expected_key: p.expected_key,
+                            new_max_failed_attempts: p.new_max,
+                            payload: p.payload,
+                            guardian: self.guardian.clone(),
+                            success_note: p.note,
+                        })
+                    }
+                }
             }
             _ => {
                 if let Screen::Workspace(ws) = &mut self.screen {
                     if let Some(ModalState::Settings(st)) = &mut ws.modal {
-                        let target = match st.security_focus {
-                            0 => Some(&mut st.max_attempts_input),
-                            1 => Some(&mut st.auto_lock_input),
-                            2 => Some(&mut st.clip_clear_input),
-                            _ => None,
+                        let (target, numeric_only) = match st.security_focus {
+                            0 => (Some(&mut st.max_attempts_input), true),
+                            1 => (Some(&mut st.auto_lock_input), true),
+                            2 => (Some(&mut st.clip_clear_input), true),
+                            3 => (Some(&mut st.security_confirm_password), false),
+                            _ => (None, false),
                         };
                         if let Some(inp) = target {
-                            if apply_key_to_input(inp, key, true) {
+                            if apply_key_to_input(inp, key, numeric_only) {
                                 st.error = None;
                             }
                         }
@@ -2077,6 +2244,7 @@ impl AppState {
                     max_failed_attempts: data.0.max_failed_attempts,
                     kdf: self.kdf_params,
                     payload: data.6,
+                    guardian: self.guardian.clone(),
                 })
             }
             _ => {
@@ -2139,7 +2307,11 @@ impl AppState {
             }
             KeyCode::Char('b') if !is_repeat => {
                 let res = if let Screen::Workspace(ws) = &mut self.screen {
-                    let r = create_encrypted_backup(&self.vault_path, &ws.header.vault_id);
+                    let r = create_encrypted_backup(
+                        &self.vault_path,
+                        &ws.header.vault_id,
+                        &ws.master_key,
+                    );
                     ws.backups = list_backups(&self.vault_path, &ws.header.vault_id).unwrap_or_default();
                     r
                 } else {
@@ -2167,7 +2339,7 @@ impl AppState {
                     (
                         info.path,
                         ws.header.vault_id,
-                        ws.active_username.clone(),
+                        ws.header.clone(),
                         ws.master_key.clone_key(),
                     )
                 };
@@ -2177,7 +2349,7 @@ impl AppState {
                     vault_path: self.vault_path.clone(),
                     backup_path: req_data.0,
                     expected_vault_id: req_data.1,
-                    active_username: req_data.2,
+                    current_header: req_data.2,
                     current_key: req_data.3,
                 })
             }
@@ -2310,6 +2482,7 @@ impl AppState {
             | WorkerResponse::ImportDecrypted { req_id, .. }
             | WorkerResponse::CredentialsRotated { req_id, .. }
             | WorkerResponse::BackupRestored { req_id, .. }
+            | WorkerResponse::CredentialAttemptFailed { req_id, .. }
             | WorkerResponse::OpError { req_id, .. } => *req_id,
         };
 
@@ -2377,7 +2550,7 @@ impl AppState {
                     match outcome {
                         Some(FailureOutcome::SelfDestructed { .. }) => {
                             // Vault was permanently wiped -> switch auth screen to CreateVault cleanly!
-                            let mut fresh = AuthState::for_vault(&self.vault_path);
+                            let mut fresh = AuthState::for_vault(&self.vault_path, &self.guardian);
                             fresh.error = Some(message.clone());
                             **auth = fresh;
                         }
@@ -2408,14 +2581,21 @@ impl AppState {
                 if let Screen::Workspace(ws) = &mut self.screen {
                     ws.header = header;
                     ws.backups = backups;
+                    if matches!(ws.modal, Some(ModalState::Settings(_))) {
+                        ws.modal = None;
+                    }
                 }
                 self.set_banner(BannerKind::Success, note);
             }
 
             WorkerResponse::ExportDone {
-                path, entry_count, ..
+                header,
+                path,
+                entry_count,
+                ..
             } => {
                 if let Screen::Workspace(ws) = &mut self.screen {
+                    ws.header = header;
                     ws.modal = None;
                 }
                 self.set_banner(
@@ -2465,23 +2645,66 @@ impl AppState {
                 header,
                 payload,
                 backups,
-                requires_relogin,
                 ..
             } => {
-                if requires_relogin {
-                    self.lock_vault(Some(
-                        "Backup restored. Sign in with that backup's credentials."
-                            .into(),
-                    ));
-                } else if let (Screen::Workspace(ws), Some(new_payload)) = (&mut self.screen, payload)
-                {
+                if let Screen::Workspace(ws) = &mut self.screen {
                     ws.header = header;
-                    ws.payload = new_payload;
+                    ws.payload = payload;
                     ws.backups = backups;
                     ws.modal = None;
                     ws.reconcile_selection(None);
                     self.set_banner(BannerKind::Success, "Encrypted backup restored successfully.");
                 }
+            }
+
+            WorkerResponse::CredentialAttemptFailed {
+                scope,
+                message,
+                outcome,
+                ..
+            } => {
+                if matches!(outcome, Some(FailureOutcome::SelfDestructed { .. })) {
+                    // Self-destruct triggered during Export / Import / Rotate / Policy change!
+                    // Wipe clipboard, zeroize Workspace RAM, and exit immediately to Auth(CreateVault).
+                    if let Some(ct) = self.clipboard_timer.take() {
+                        let _ = clear_clipboard_if_matches(&ct.secret_hash, ct.backend);
+                    }
+                    if let Screen::Workspace(ws) = &mut self.screen {
+                        ws.zeroize_sensitive();
+                    }
+                    self.guardian_available = self.guardian.is_available();
+                    let mut fresh = AuthState::for_vault(&self.vault_path, &self.guardian);
+                    fresh.error = Some(message.clone());
+                    self.screen = Screen::Auth(Box::new(fresh));
+                    self.banner = None;
+                    self.push_log(message);
+                    return;
+                }
+
+                if let Screen::Workspace(ws) = &mut self.screen {
+                    match (&mut ws.modal, scope) {
+                        (Some(ModalState::Export(ex)), AttemptScope::Export) => {
+                            ex.confirm_password.clear();
+                            ex.error = Some(message.clone());
+                        }
+                        (Some(ModalState::Import(im)), AttemptScope::Import) => {
+                            if let ImportStep::Credentials { password, .. } = &mut im.step {
+                                password.clear();
+                            }
+                            im.error = Some(message.clone());
+                        }
+                        (
+                            Some(ModalState::Settings(st)),
+                            AttemptScope::RotateCredentials | AttemptScope::UpdatePolicy,
+                        ) => {
+                            st.current_password.clear();
+                            st.security_confirm_password.clear();
+                            st.error = Some(message.clone());
+                        }
+                        _ => {}
+                    }
+                }
+                self.set_banner(BannerKind::Error, message);
             }
 
             WorkerResponse::OpError { message, .. } => {
