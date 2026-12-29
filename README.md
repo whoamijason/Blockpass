@@ -55,7 +55,35 @@ Blockpass is designed so your data remains protected even if someone manages to 
 
 ---
 
-<h2 align="center">Dependencies by Linux Distribution</h2>
+<h2 align="center">Quick Install (Prebuilt Static Binary — No Rust or Compilation Needed)</h2>
+
+Every [GitHub Release](https://github.com/whoamijason/Blockpass/releases) provides 100% static `x86_64-unknown-linux-musl` binaries compiled publicly via GitHub Actions along with `SHA256SUMS.txt`.
+
+### Option 1 — Run Immediately (Standalone BLKP v2 Ratchet, No `sudo`)
+
+```bash
+curl -fLO https://github.com/whoamijason/Blockpass/releases/latest/download/blockpass-linux-x86_64
+curl -fLO https://github.com/whoamijason/Blockpass/releases/latest/download/SHA256SUMS.txt
+sha256sum --ignore-missing -c SHA256SUMS.txt
+chmod +x blockpass-linux-x86_64
+./blockpass-linux-x86_64
+```
+
+*(Optional: move it to your `PATH` with `install -Dm755 blockpass-linux-x86_64 ~/.local/bin/blockpass`.)*
+
+### Option 2 — System Install with Isolated `blockpassd` Guardian Daemon (No Rust Required)
+
+Download the release tarball (`blockpass-vX.Y.Z-linux-x86_64.tar.gz`) from [Releases](https://github.com/whoamijason/Blockpass/releases) and run:
+
+```bash
+tar -xzf blockpass-vX.Y.Z-linux-x86_64.tar.gz
+cd blockpass-vX.Y.Z-linux-x86_64
+sudo ./install-prebuilt.sh --system
+```
+
+---
+
+<h2 align="center">Build from Source (Dependencies by Linux Distribution)</h2>
 
 Blockpass compiles into a single self-contained executable (compatible with any Linux distribution). You only need basic tools to **compile** it and, optionally (recommended), a small utility to **copy to the clipboard**.
 

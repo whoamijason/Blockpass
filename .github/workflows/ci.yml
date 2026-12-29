@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check-and-test:
+    name: Clippy, Unit/Security Tests & PTY Verification
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust stable toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+
+      - name: Lint with Clippy (-D warnings)
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Run full test suite (crypto, ratchet, guardian, state machine, snapshots)
+        run: cargo test
+
+      - name: Build debug binary & verify real Unix PTY lifecycle
+        run: |
+          cargo build
+          python3 tests/pty_lifecycle.py ./target/debug/blockpass

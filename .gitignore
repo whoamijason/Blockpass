@@ -1,5 +1,6 @@
 # Build artifacts (Rust)
 /target/
+/dist/
 **/*.rs.bk
 *.pdb
 /blockpass
