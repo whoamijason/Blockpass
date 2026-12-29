@@ -3,13 +3,16 @@
 **/*.rs.bk
 *.pdb
 /blockpass
+/blockpassd
 Cargo.lock
 
-# Sensitive data, vaults, exports, and Blockpass backups
+# Sensitive data, vaults, exports, guardian state, and Blockpass backups
 *.bpv
 *.bpe
 *.bak
 *.attempts
+*.grd
+*.sock
 .blockpass.tmp.*
 /backups/
 
