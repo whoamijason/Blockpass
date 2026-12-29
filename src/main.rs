@@ -16,6 +16,7 @@ use std::time::{Duration, Instant};
 
 use blockpass::app::worker::CryptoWorker;
 use blockpass::app::AppState;
+use blockpass::guardian::client::GuardianClient;
 use blockpass::storage::default_vault_path;
 use blockpass::storage::hardening::apply_process_hardening;
 use blockpass::ui;
@@ -39,6 +40,10 @@ struct Cli {
     /// Use ASCII characters only (compatible with minimal TTYs without Unicode fonts)
     #[arg(long)]
     ascii: bool,
+
+    /// Create new vaults in standalone BLKP v2 ratchet mode without binding to blockpassd
+    #[arg(long)]
+    standalone: bool,
 }
 
 /// Scoped owner that restores every terminal mode enabled by Blockpass on normal exit or panic.
@@ -121,7 +126,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let _ = signal_flag::register(SIGHUP, Arc::clone(&terminated));
 
     let vault_path = cli.vault.unwrap_or_else(default_vault_path);
-    let mut app = AppState::new(vault_path, cli.theme, cli.ascii, hardening);
+    let mut app = AppState::with_guardian(
+        vault_path,
+        cli.theme,
+        cli.ascii,
+        hardening,
+        GuardianClient::system_default(),
+        cli.standalone,
+    );
     let worker = CryptoWorker::spawn();
 
     let mut guard = TerminalGuard::enter()?;

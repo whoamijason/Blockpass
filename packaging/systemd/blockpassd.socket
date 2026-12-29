@@ -1,0 +1,14 @@
+[Unit]
+Description=Blockpass Guardian Daemon Socket
+Documentation=https://github.com/whoamijason/Blockpass
+
+[Socket]
+ListenStream=/run/blockpass/guardian.sock
+DirectoryMode=0755
+SocketMode=0666
+SocketUser=_blockpass
+SocketGroup=_blockpass
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

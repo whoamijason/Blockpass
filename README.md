@@ -46,7 +46,7 @@ Blockpass is designed so your data remains protected even if someone manages to 
 | **No backdoors or bypasses** | There is no "check screen" that can be skipped: without the exact username and password, the decryption key literally does not exist and the data cannot be read. |
 | **Runtime protection** | Passwords stay masked on screen (`•••••`), sensitive memory is wiped on lock or exit, OS core dumps are blocked, and vault files are saved with private permissions (readable only by your user). |
 | **Auto clipboard clearing & auto-lock** | When you copy a password, Blockpass automatically clears the clipboard after a few seconds (without wiping anything else you copied afterwards) and locks the vault after a period of inactivity. |
-| **Attempt-limit self-destruct** | If you enable a limit (for example, 5 attempts), the failure counter persists even if the program is closed and reopened. Reaching the limit destroys both the main vault and every automatic local backup. |
+| **Attempt-limit self-destruct (BLKP v2 + Guardian)** | Attempt tracking is never stored in a plaintext `.attempts` file. In standalone mode, attempts are enforced via a one-way **BLAKE3 hash-chain ratchet** embedded inside `vault.bpv` (impossible to edit back to `0`), serialized with `flock` and written *before* decryption (Fail-Closed). Installing the isolated **`blockpassd` Guardian daemon** (`sudo make install-system`) moves the counter and a 256-bit split-key pepper into `/var/lib/blockpass` (`0700 _blockpass:_blockpass`), making it inaccessible to local users and cryptographically destroying every copy/backup of `vault.bpv` if the limit is reached across login, export, import, credential rotation, or policy changes. |
 
 > **Important — Security Best Practices:**
 > - **There is no "Forgot password" option**: by design, nobody (not even the program itself) can recover your data if you forget your username or master password.
@@ -172,13 +172,21 @@ This builds the optimized executable and automatically installs the `blockpass` 
   # (If you use Bash, replace ~/.zshrc with ~/.bashrc)
   ```
 
-#### Option B — Install Globally for All Users
+#### Option B — Install System-Wide with Isolated Guardian Daemon (Recommended for Maximum Security)
+
+```bash
+sudo make install-system
+```
+
+Installs both `/usr/local/bin/blockpass` and the privilege-separated `/usr/local/bin/blockpassd` systemd service running as dedicated user `_blockpass` with private storage in `/var/lib/blockpass` (`0700 _blockpass:_blockpass`). Local users receive `Permission denied` when attempting to inspect or modify the attempt counter, and reaching the attempt limit crypto-shreds the 256-bit Guardian pepper so even pre-attack copies of `vault.bpv` become permanently undecryptable.
+
+#### Option C — Install Only the `blockpass` Binary Globally (No Daemon)
 
 ```bash
 sudo make install-global
 ```
 
-Installs the command directly to `/usr/local/bin/blockpass`, which is already on `PATH` by default on virtually every Linux distribution.
+Installs `/usr/local/bin/blockpass` without `blockpassd` (uses the standalone BLKP v2 embedded BLAKE3 hash-chain ratchet).
 
 ### Update or Uninstall
 
@@ -189,8 +197,8 @@ git pull && make build
 # Uninstall the user-local command
 make uninstall
 
-# If you installed globally
-sudo rm -f /usr/local/bin/blockpass
+# If you installed system-wide (blockpass + blockpassd)
+sudo make uninstall-system
 ```
 
 ---
@@ -213,6 +221,7 @@ You can also pass optional flags as needed:
 | `blockpass --vault ~/work.bpv` | Creates or opens a separate vault at the specified path. |
 | `blockpass --theme dark` | Sets the visual theme (`auto`, `dark`, or `light`). |
 | `blockpass --ascii` | Uses basic ASCII characters only (ideal for TTYs without Unicode fonts). |
+| `blockpass --standalone` | Creates a new vault using only the embedded BLKP v2 ratchet without binding to `blockpassd`. |
 | `NO_COLOR=1 blockpass` | Launches Blockpass in monochrome mode without colors. |
 
 ---
@@ -279,7 +288,7 @@ The resulting `.bpe` file is **fully encrypted** and authenticated using your cu
 
 Press **`s`** to open the settings panel and switch between its 3 tabs using `Ctrl+1`, `Ctrl+2`, and `Ctrl+3`:
 
-- **Security (`Ctrl+1`)**: update the self-destruct failed-attempt limit (`0` = disabled or `3..100`), inactivity auto-lock minutes, automatic clipboard clear timeout in seconds, and visual theme (`Amber Auto`, `Amber Dark`, or `Amber Light`).
+- **Security (`Ctrl+1`)**: update the self-destruct failed-attempt limit (`0` = disabled or `3..100`; changing the limit requires confirming your master password), inactivity auto-lock minutes, automatic clipboard clear timeout in seconds, and visual theme (`Amber Auto`, `Amber Dark`, or `Amber Light`).
 - **Credentials (`Ctrl+2`)**: change your username or master password; Blockpass automatically re-encrypts the entire vault.
 - **Backups (`Ctrl+3`)**: view the latest 3 automatic local encrypted backups, create a manual one with **`b`**, or restore a selected backup by pressing **`Enter`**.
 

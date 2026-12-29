@@ -3,10 +3,14 @@ use ratatui::Terminal;
 use tempfile::TempDir;
 
 use blockpass::app::worker::handle_request;
-use blockpass::app::{AppState, EntryFormModal, ExportModal, GeneratorModal, ImportModal, ModalState, Screen, SettingsModal};
+use blockpass::app::{
+    AppState, EntryFormModal, ExportModal, GeneratorModal, ImportModal, ModalState, Screen,
+    SettingsModal,
+};
 use blockpass::crypto::format::KdfParams;
 use blockpass::crypto::totp::parse_totp_input;
 use blockpass::domain::{EntryDraft, VaultEntry};
+use blockpass::guardian::client::GuardianClient;
 use blockpass::storage::hardening::HardeningReport;
 use blockpass::ui::theme::ThemeMode;
 use blockpass::ui::{render, render_with_color_override};
@@ -29,7 +33,8 @@ fn render_text(app: &AppState, w: u16, h: u16, no_color: bool) -> String {
 }
 
 fn unlocked_sample_app(dir: &TempDir) -> AppState {
-    let mut app = AppState::new(
+    let guardian = GuardianClient::with_socket(dir.path().join("no-guardian.sock"));
+    let mut app = AppState::with_guardian(
         dir.path().join("vault.bpv"),
         ThemeMode::Dark,
         false,
@@ -38,6 +43,8 @@ fn unlocked_sample_app(dir: &TempDir) -> AppState {
             core_limit_zero: true,
             mlock_supported: true,
         },
+        guardian.clone(),
+        true,
     );
     app.kdf_params = KdfParams::FAST_TEST;
 
@@ -49,6 +56,8 @@ fn unlocked_sample_app(dir: &TempDir) -> AppState {
         password: "StrongMaster#2026".to_string().into(),
         max_failed_attempts: 5,
         kdf: KdfParams::FAST_TEST,
+        guardian,
+        prefer_standalone: true,
     });
     app.handle_worker_response(resp);
 
@@ -78,12 +87,10 @@ fn zero_and_tiny_viewports_never_panic() {
     let dir = TempDir::new().unwrap();
     let app = unlocked_sample_app(&dir);
 
-    // 0x0 transient resize area must not panic
     let backend = TestBackend::new(0, 0);
     let mut terminal = Terminal::new(backend).unwrap();
     terminal.draw(|f| render(f, &app)).unwrap();
 
-    // Very small terminal shows graceful recovery message
     let tiny = render_text(&app, 26, 8, false);
     assert!(tiny.contains("Blockpass"));
 }
@@ -93,21 +100,21 @@ fn responsive_narrow_standard_wide_and_monochrome_ascii() {
     let dir = TempDir::new().unwrap();
     let mut app = unlocked_sample_app(&dir);
 
-    // Narrow (< 80 cols): drill-down List view
     app.on_resize(50, 20);
     let narrow_list = render_text(&app, 50, 20, false);
     assert!(narrow_list.contains("GitHub"));
     assert!(narrow_list.contains("Credentials"));
 
-    // Standard (80x24): split List + Detail with masked password & live TOTP
     app.on_resize(80, 24);
     let std_view = render_text(&app, 80, 24, false);
     assert!(std_view.contains("Credentials"));
     assert!(std_view.contains("Details"));
     assert!(std_view.contains("2FA (TOTP)"));
-    assert!(!std_view.contains("SuperLongRandom!Password#99"), "password must stay masked by default");
+    assert!(
+        !std_view.contains("SuperLongRandom!Password#99"),
+        "password must stay masked by default"
+    );
 
-    // Wide (140x40) with NO_COLOR + ASCII mode
     app.ascii_mode = true;
     app.on_resize(140, 40);
     let ascii_mono = render_text(&app, 140, 40, true);
@@ -140,7 +147,6 @@ fn all_modals_render_cleanly_at_standard_and_wide_sizes() {
         }
     }
 
-    // Settings modal too
     if let Screen::Workspace(ws) = &mut app.screen {
         let st = SettingsModal::from_workspace(ws);
         ws.modal = Some(ModalState::Settings(st));
@@ -149,7 +155,6 @@ fn all_modals_render_cleanly_at_standard_and_wide_sizes() {
     let out = render_text(&app, 90, 28, false);
     assert!(out.contains("Self-destruct"));
 
-    // Verify warm amber/orange/yellow theme labels and NO_COLOR override
     assert!(ThemeMode::Auto.label().contains("Amber"));
     assert!(ThemeMode::Dark.label().contains("Amber"));
     assert!(ThemeMode::Light.label().contains("Amber"));

@@ -6,6 +6,14 @@ description = "Secure, offline, universal Linux TUI password manager with authen
 license = "MIT"
 readme = "README.md"
 
+[[bin]]
+name = "blockpass"
+path = "src/main.rs"
+
+[[bin]]
+name = "blockpassd"
+path = "src/bin/blockpassd.rs"
+
 [dependencies]
 # TUI & terminal handling
 ratatui = "0.29"
