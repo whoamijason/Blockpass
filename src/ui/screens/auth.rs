@@ -38,8 +38,8 @@ pub fn render(
         .style(palette.surface())
         .title(Span::styled(
             match auth.mode {
-                AuthMode::Unlock => format!(" {} BLOCKPASS · Desbloquear Bóveda ", glyphs.lock),
-                AuthMode::CreateVault => format!(" {} BLOCKPASS · Nueva Bóveda Local ", glyphs.lock),
+                AuthMode::Unlock => format!(" {} BLOCKPASS · Unlock Vault ", glyphs.lock),
+                AuthMode::CreateVault => format!(" {} BLOCKPASS · New Local Vault ", glyphs.lock),
             },
             palette.title_active(),
         ));
@@ -73,7 +73,7 @@ pub fn render(
                     palette.muted(),
                 )),
                 Line::from(vec![
-                    Span::styled("Bóveda: ", palette.muted()),
+                    Span::styled("Vault: ", palette.muted()),
                     Span::raw(vault_label),
                 ]),
             ];
@@ -83,10 +83,10 @@ pub fn render(
             render_input_line(
                 frame,
                 chunks[1],
-                "Usuario",
+                "Username",
                 &u_text,
                 u_caret,
-                "Ingresa tu nombre de usuario",
+                "Enter your username",
                 auth.focus == AuthField::Username,
                 palette,
                 glyphs,
@@ -99,13 +99,13 @@ pub fn render(
                 frame,
                 chunks[2],
                 if auth.reveal_password {
-                    "Contraseña maestra (visible)"
+                    "Master password (visible)"
                 } else {
-                    "Contraseña maestra"
+                    "Master password"
                 },
                 &p_text,
                 p_caret,
-                "Ingresa tu contraseña maestra",
+                "Enter your master password",
                 auth.focus == AuthField::Password,
                 palette,
                 glyphs,
@@ -117,7 +117,7 @@ pub fn render(
                 palette.title_active()
             };
             let btn = Paragraph::new(Line::from(Span::styled(
-                " [ Desbloquear Bóveda (Enter) ] ",
+                " [ Unlock Vault (Enter) ] ",
                 btn_style,
             )))
             .alignment(Alignment::Center);
@@ -145,11 +145,11 @@ pub fn render(
 
             let intro = vec![
                 Line::from(Span::styled(
-                    "Crea tus credenciales maestras (ambas derivan la clave de cifrado).",
+                    "Create your master credentials (both derive the encryption key).",
                     palette.muted(),
                 )),
                 Line::from(vec![
-                    Span::styled("Archivo: ", palette.muted()),
+                    Span::styled("File: ", palette.muted()),
                     Span::raw(vault_label),
                 ]),
             ];
@@ -159,10 +159,10 @@ pub fn render(
             render_input_line(
                 frame,
                 chunks[1],
-                "Usuario",
+                "Username",
                 &u_text,
                 u_caret,
-                "Ej. tu_usuario (no se guarda en claro)",
+                "e.g. your_username (never stored in plaintext)",
                 auth.focus == AuthField::Username,
                 palette,
                 glyphs,
@@ -175,13 +175,13 @@ pub fn render(
                 frame,
                 chunks[2],
                 if auth.reveal_password {
-                    "Contraseña maestra (visible)"
+                    "Master password (visible)"
                 } else {
-                    "Contraseña maestra (mín. 8 caracteres)"
+                    "Master password (min. 8 chars)"
                 },
                 &p_text,
                 p_caret,
-                "Elige una frase o contraseña fuerte",
+                "Choose a strong password or passphrase",
                 auth.focus == AuthField::Password,
                 palette,
                 glyphs,
@@ -191,13 +191,13 @@ pub fn render(
             let strength = evaluate_strength(auth.password.as_str());
             let bar = render_bar(strength.ratio, 14, glyphs);
             let s_style = match strength.score {
-                StrengthLevel::MuyDebil | StrengthLevel::Debil => palette.error(),
-                StrengthLevel::Aceptable => palette.warning(),
-                StrengthLevel::Fuerte | StrengthLevel::MuyFuerte => palette.success(),
+                StrengthLevel::VeryWeak | StrengthLevel::Weak => palette.error(),
+                StrengthLevel::Fair => palette.warning(),
+                StrengthLevel::Strong | StrengthLevel::VeryStrong => palette.success(),
             };
             frame.render_widget(
                 Paragraph::new(Line::from(vec![
-                    Span::styled(" Fortaleza: ", palette.muted()),
+                    Span::styled(" Strength: ", palette.muted()),
                     Span::styled(
                         format!("{bar} {} ({:.0} bits)", strength.label, strength.bits),
                         s_style,
@@ -212,10 +212,10 @@ pub fn render(
             render_input_line(
                 frame,
                 chunks[4],
-                "Confirmar contraseña maestra",
+                "Confirm master password",
                 &c_text,
                 c_caret,
-                "Repite tu contraseña maestra",
+                "Re-enter your master password",
                 auth.focus == AuthField::ConfirmPassword,
                 palette,
                 glyphs,
@@ -225,10 +225,10 @@ pub fn render(
             render_input_line(
                 frame,
                 chunks[5],
-                "Autodestrucción: máx. intentos fallidos (0 = desactivado, >= 3)",
+                "Self-destruct: max failed attempts (0 = disabled, >= 3)",
                 &m_text,
                 m_caret,
-                "Ej. 5",
+                "e.g. 5",
                 auth.focus == AuthField::MaxAttempts,
                 palette,
                 glyphs,
@@ -237,7 +237,7 @@ pub fn render(
             frame.render_widget(
                 Paragraph::new(Line::from(Span::styled(
                     format!(
-                        "{} Si se alcanza el límite, se borrarán la bóveda y sus backups locales.",
+                        "{} Reaching the limit permanently wipes the vault and its local backups.",
                         glyphs.warn
                     ),
                     palette.warning(),
@@ -253,7 +253,7 @@ pub fn render(
             };
             frame.render_widget(
                 Paragraph::new(Line::from(Span::styled(
-                    " [ Crear Bóveda Cifrada (Enter) ] ",
+                    " [ Create Encrypted Vault (Enter) ] ",
                     btn_style,
                 )))
                 .alignment(Alignment::Center),
@@ -267,13 +267,13 @@ pub fn render(
     // Bottom footer hints
     let footer = Line::from(vec![
         Span::styled(" Tab/↑↓ ", palette.key_hint()),
-        Span::raw("Campo  "),
+        Span::raw("Field  "),
         Span::styled("Enter ", palette.key_hint()),
-        Span::raw("Continuar  "),
+        Span::raw("Continue  "),
         Span::styled("Ctrl+R ", palette.key_hint()),
-        Span::raw("Ver/Ocultar  "),
+        Span::raw("Show/Hide  "),
         Span::styled("Esc ", palette.key_hint()),
-        Span::raw("Salir"),
+        Span::raw("Quit"),
     ]);
     frame.render_widget(Paragraph::new(footer), layout[1]);
 }
@@ -292,7 +292,7 @@ fn render_auth_feedback(
         if until > now {
             let secs = (until - now).as_secs() + 1;
             lines.push(Line::from(Span::styled(
-                format!("{} Pausa de seguridad activa: espera {secs}s…", glyphs.warn),
+                format!("{} Security cooldown active: wait {secs}s…", glyphs.warn),
                 palette.warning(),
             )));
         }
@@ -312,7 +312,7 @@ fn render_auth_feedback(
         let left = u32::from(auth.vault_max_attempts).saturating_sub(auth.failed_attempts);
         lines.push(Line::from(Span::styled(
             format!(
-                "{} Autodestrucción activa: límite de {} intentos ({left} restantes).",
+                "{} Self-destruct active: limit of {} attempts ({left} remaining).",
                 glyphs.warn, auth.vault_max_attempts
             ),
             palette.muted(),

@@ -19,48 +19,48 @@ endif
 
 all: build
 
-## Compila el binario estático e instala el comando 'blockpass' en ~/.local/bin
+## Builds the static binary and installs the 'blockpass' command in ~/.local/bin
 build: install
 
-## Solo compila el binario optimizado sin instalarlo en el PATH
+## Only compiles the optimized binary without installing it in PATH
 compile:
-	@echo "==> Compilando $(APP) ($(BIN_PATH))..."
+	@echo "==> Building $(APP) ($(BIN_PATH))..."
 	$(BUILD_CMD)
 
-## Instala el binario en $(BIN_DIR)/blockpass (por defecto ~/.local/bin/blockpass, sin sudo)
+## Installs the binary into $(BIN_DIR)/blockpass (defaults to ~/.local/bin/blockpass, no sudo)
 install: compile
 	@mkdir -p "$(BIN_DIR)"
 	@install -m 755 "$(BIN_PATH)" "$(BIN_DIR)/$(APP)"
-	@echo "==> Comando '$(APP)' instalado en $(BIN_DIR)/$(APP)"
+	@echo "==> Command '$(APP)' installed at $(BIN_DIR)/$(APP)"
 	@case ":$$PATH:" in \
 		*":$(BIN_DIR):"*) \
-			echo "==> Listo: ya puedes ejecutar '$(APP)' desde cualquier terminal." ;; \
+			echo "==> Ready: you can now run '$(APP)' from any terminal." ;; \
 		*) \
 			echo ""; \
-			echo "AVISO: '$(BIN_DIR)' aún no está en tu PATH actual."; \
-			echo "Para usar el comando '$(APP)' directamente, añade esta línea a tu ~/.zshrc o ~/.bashrc:"; \
+			echo "NOTICE: '$(BIN_DIR)' is not in your current PATH yet."; \
+			echo "To use the '$(APP)' command directly, add this line to your ~/.zshrc or ~/.bashrc:"; \
 			echo "    export PATH=\"\$$HOME/.local/bin:\$$PATH\""; \
-			echo "O instala globalmente para todos los usuarios con:"; \
+			echo "Or install globally for all users with:"; \
 			echo "    sudo make install-global"; ;; \
 	esac
 
-## Instala el comando globalmente en /usr/local/bin/blockpass (requiere sudo)
+## Installs the command globally at /usr/local/bin/blockpass (requires sudo)
 install-global: compile
 	install -Dm755 "$(BIN_PATH)" "/usr/local/bin/$(APP)"
-	@echo "==> Comando '$(APP)' instalado globalmente en /usr/local/bin/$(APP)"
+	@echo "==> Command '$(APP)' installed globally at /usr/local/bin/$(APP)"
 
-## Elimina el atajo/binario instalado
+## Removes the installed binary
 uninstall:
 	@rm -f "$(BIN_DIR)/$(APP)"
-	@echo "==> Eliminado $(BIN_DIR)/$(APP)"
+	@echo "==> Removed $(BIN_DIR)/$(APP)"
 
-## Ejecuta toda la suite de pruebas (criptografía, estados, snapshots TUI y PTY real)
+## Runs the full test suite (crypto, state machine, TUI snapshots, and real PTY)
 test:
 	cargo test $(CARGO_FLAGS)
 	cargo build $(CARGO_FLAGS)
 	python3 tests/pty_lifecycle.py ./target/debug/$(APP)
 
-## Verificación estricta de lints con Clippy
+## Strict lint verification with Clippy
 check:
 	cargo clippy --all-targets $(CARGO_FLAGS) -- -D warnings
 
@@ -68,12 +68,12 @@ clean:
 	cargo clean
 
 help:
-	@echo "Objetivos disponibles:"
-	@echo "  make build           Compila el binario estático e instala el comando 'blockpass' en ~/.local/bin"
-	@echo "  make compile         Solo compila el binario sin instalarlo"
-	@echo "  make install         Instala en \$$(BIN_DIR)/blockpass (por defecto ~/.local/bin)"
-	@echo "  make install-global  Instala en /usr/local/bin/blockpass (requiere sudo)"
-	@echo "  make uninstall       Elimina el comando instalado"
-	@echo "  make test            Ejecuta pruebas unitarias, de estado, snapshots y PTY real"
-	@echo "  make check           Ejecuta Clippy con -D warnings"
-	@echo "  make clean           Limpia artefactos de compilación"
+	@echo "Available targets:"
+	@echo "  make build           Builds the static binary and installs 'blockpass' in ~/.local/bin"
+	@echo "  make compile         Only compiles the binary without installing it"
+	@echo "  make install         Installs into \$$(BIN_DIR)/blockpass (default ~/.local/bin)"
+	@echo "  make install-global  Installs into /usr/local/bin/blockpass (requires sudo)"
+	@echo "  make uninstall       Removes the installed command"
+	@echo "  make test            Runs unit, state-machine, snapshot, and real PTY tests"
+	@echo "  make check           Runs Clippy with -D warnings"
+	@echo "  make clean           Cleans build artifacts"

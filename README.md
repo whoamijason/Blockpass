@@ -9,125 +9,125 @@
 
 
 <p>
-  <strong>Tu administrador de contraseñas privado, seguro y 100% local para cualquier distribución de Linux.</strong><br>
-  Guarda contraseñas, códigos 2FA, usuarios, sitios web y notas directamente desde tu terminal, sin nube, sin suscripciones y sin depender de terceros.
+  <strong>Your private, secure, 100% local password manager for any Linux distribution.</strong><br>
+  Store passwords, 2FA codes, usernames, websites, and notes directly from your terminal—no cloud, no subscriptions, and no third-party dependencies.
 </p>
 
 ---
 
-<h2 align="center">¿Qué es Blockpass?</h2>
+<h2 align="center">What is Blockpass?</h2>
 
-**Blockpass** es una bóveda de contraseñas que funciona directamente en la terminal con una interfaz clara, cálida (en tonos ámbar, naranja y amarillo) y fácil de navegar con el teclado.
+**Blockpass** is a password vault that runs directly in your terminal with a clean, warm interface (in amber, orange, and yellow tones) built for effortless keyboard navigation.
 
-Cada vez que lo abres, te pide tu **usuario** y tu **contraseña maestra**. Toda tu información se guarda únicamente en tu equipo dentro de un archivo cifrado, y puedes llevar tus contraseñas a otra computadora usando la función integrada de exportación e importación cifrada.
+Every time you open it, it asks for your **username** and **master password**. All of your data stays strictly on your machine inside a single encrypted file, and you can move your passwords to another computer using the built-in encrypted export and import workflow.
 
-### Lo que puedes hacer con Blockpass
+### What You Can Do with Blockpass
 
-- **Guardar contraseñas con información opcional**: solo la contraseña es obligatoria; puedes añadir título, nombre de usuario o correo, sitio web, etiquetas, marcar favoritos y escribir notas.
-- **Generar contraseñas seguras al instante**: crea contraseñas aleatorias complejas o frases fáciles de recordar (*passphrases*) con medidor visual de fortaleza.
-- **Códigos 2FA (verificación en dos pasos)**: guarda tus claves de autenticación en dos pasos (código Base32 o enlace `otpauth://...`) y consulta el código de 6 u 8 dígitos actualizándose en vivo.
-- **Historial automático de contraseñas**: si cambias la contraseña de una cuenta, Blockpass guarda automáticamente la anterior en el historial de esa entrada para que nunca la pierdas por accidente.
-- **Exportar e importar entre equipos**: genera una copia cifrada (`.bpe`) de todos tus datos. Al importarla en otra bóveda o en otra computadora, Blockpass exige las **credenciales de inicio de sesión asociadas a los datos exportados** y te permite decidir cómo manejar duplicados.
-- **Autodestrucción configurable**: define un límite máximo de intentos fallidos de inicio de sesión; si alguien supera ese límite, Blockpass elimina permanentemente la bóveda y sus respaldos automáticos locales.
-- **Respaldos locales automáticos y cambio de credenciales**: crea copias cifradas automáticas antes de cambios importantes (como borrar o importar) y te permite cambiar tu usuario o contraseña maestra cuando lo necesites.
+- **Save passwords with optional metadata**: only the password is required; optionally add a title, username or email, website, tags, favorite flag, and notes.
+- **Generate strong passwords instantly**: create complex random passwords or memorable passphrases with a live visual strength meter.
+- **2FA codes (two-factor authentication)**: store your two-factor keys (Base32 secret or `otpauth://...` URI) and view the 6- or 8-digit code updating live.
+- **Automatic password history**: whenever you change an account's password, Blockpass automatically saves the previous one in that entry's history so you never lose it by accident.
+- **Export and import across machines**: generate an encrypted copy (`.bpe`) of all your data. When importing it into another vault or computer, Blockpass requires the **login credentials associated with the exported data** and lets you choose how to handle duplicates.
+- **Configurable self-destruct**: set a maximum number of failed login attempts; if someone exceeds that limit, Blockpass permanently deletes the vault and all of its automatic local backups.
+- **Automatic local backups and credential rotation**: creates automatic encrypted snapshots before destructive or bulk changes (such as deleting or importing) and lets you change your username or master password whenever needed.
 
 ---
 
-<h2 align="center">¿Qué tan seguras están tus contraseñas?</h2>
+<h2 align="center">How Secure Are Your Passwords?</h2>
 
-Blockpass está diseñado para que tus datos permanezcan protegidos incluso si alguien logra copiar tu archivo de bóveda.
+Blockpass is designed so your data remains protected even if someone manages to copy your vault file.
 
-| Capa de protección | Cómo protege tu información |
+| Layer of Protection | How It Protects Your Data |
 | :--- | :--- |
-| **100% local y sin internet** | Blockpass no tiene servidores, cuentas en la nube ni conexiones de red. Tus contraseñas jamás salen de tu computadora. |
-| **Cifrado completo (sin pistas visibles)** | No solo se cifran las contraseñas: también van cifrados los títulos, nombres de usuario, sitios web, notas, etiquetas y códigos 2FA. Quien abra el archivo solo verá datos ilegibles. |
-| **Protección contra fuerza bruta (`Argon2id`)** | Tu usuario y tu contraseña maestra se combinan juntos para construir la llave que abre la bóveda usando un algoritmo diseñado para resistir intentos masivos con tarjetas gráficas y hardware especializado. |
-| **Detección de manipulaciones (`XChaCha20-Poly1305`)** | El cifrado autenticado verifica la integridad de todo el archivo. Si alguien altera aunque sea un solo carácter del archivo, o se equivoca en el usuario o la contraseña, el acceso se rechaza sin dar pistas sobre qué falló. |
-| **Sin puertas traseras ni bypass** | No existe una "pantalla de verificación" que pueda saltarse: sin el usuario y la contraseña correctos, la llave de descifrado literalmente no existe y los datos no pueden leerse. |
-| **Protección mientras lo usas** | Las contraseñas permanecen ocultas en pantalla (`•••••`), la memoria sensible se limpia al bloquear o salir, se bloquean volcados de memoria del sistema y el archivo se guarda con permisos privados (solo legible por tu usuario). |
-| **Limpieza automática del portapapeles y auto-bloqueo** | Al copiar una contraseña, Blockpass limpia el portapapeles automáticamente tras unos segundos (sin borrar nada distinto que hayas copiado después) y bloquea la bóveda tras un tiempo sin actividad. |
-| **Autodestrucción por límite de intentos** | Si activas un límite (por ejemplo, 5 intentos), el conteo de fallos se conserva aunque cierren y vuelvan a abrir el programa. Al llegar al límite, se destruyen tanto la bóveda principal como todos sus respaldos automáticos locales. |
+| **100% local and offline** | Blockpass has no servers, no cloud accounts, and no network connections. Your passwords never leave your computer. |
+| **Full encryption (no visible clues)** | Not just passwords are encrypted: titles, usernames, websites, notes, tags, and 2FA secrets are all encrypted too. Anyone opening the file sees only unreadable ciphertext. |
+| **Brute-force protection (`Argon2id`)** | Your username and master password are bound together to derive the vault key using an algorithm built to resist massive GPU and specialized-hardware attacks. |
+| **Tamper detection (`XChaCha20-Poly1305`)** | Authenticated encryption verifies the integrity of the entire file. If someone alters even a single bit of the file, or enters the wrong username or password, access is rejected without revealing what failed. |
+| **No backdoors or bypasses** | There is no "check screen" that can be skipped: without the exact username and password, the decryption key literally does not exist and the data cannot be read. |
+| **Runtime protection** | Passwords stay masked on screen (`•••••`), sensitive memory is wiped on lock or exit, OS core dumps are blocked, and vault files are saved with private permissions (readable only by your user). |
+| **Auto clipboard clearing & auto-lock** | When you copy a password, Blockpass automatically clears the clipboard after a few seconds (without wiping anything else you copied afterwards) and locks the vault after a period of inactivity. |
+| **Attempt-limit self-destruct** | If you enable a limit (for example, 5 attempts), the failure counter persists even if the program is closed and reopened. Reaching the limit destroys both the main vault and every automatic local backup. |
 
-> **Importante — Buenas prácticas de seguridad:**
-> - **No hay opción de "Olvidé mi contraseña"**: por diseño, nadie (ni el propio programa) puede recuperar tus datos si olvidas tu usuario o contraseña maestra.
-> - **Haz exportaciones periódicas (`.bpe`)** y guárdalas en un lugar seguro (por ejemplo, una memoria USB), especialmente si activas la autodestrucción.
-> - Ningún administrador local puede protegerte si tu computadora ya está infectada con un programa espía (keylogger) o si un atacante tiene control total (`root`) mientras escribes tu contraseña.
+> **Important — Security Best Practices:**
+> - **There is no "Forgot password" option**: by design, nobody (not even the program itself) can recover your data if you forget your username or master password.
+> - **Make periodic `.bpe` exports** and store them somewhere safe (such as a USB drive), especially if you enable self-destruct.
+> - No local password manager can protect you if your machine is already compromised by spyware (such as a keylogger) or if an attacker has full `root` control while you type your password.
 
 ---
 
-<h2 align="center">Dependencias por Distribución de Linux</h2>
+<h2 align="center">Dependencies by Linux Distribution</h2>
 
-Blockpass compila a un único archivo ejecutable independiente (compatible con cualquier distribución Linux). Solo necesitas instalar herramientas básicas para **compilarlo** y, de forma opcional pero recomendada, una pequeña utilidad para **copiar al portapapeles**.
+Blockpass compiles into a single self-contained executable (compatible with any Linux distribution). You only need basic tools to **compile** it and, optionally (recommended), a small utility to **copy to the clipboard**.
 
-### 1. Herramientas básicas y portapapeles según tu distribución
+### 1. Basic Build Tools and Clipboard Utility by Distribution
 
-Elige el comando correspondiente a tu sistema:
+Choose the commands for your system:
 
 #### Arch Linux / Manjaro / EndeavourOS
 ```bash
-# Herramientas para compilar
+# Build tools
 sudo pacman -S --needed git base-devel make
 
-# Portapapeles (elige el que use tu escritorio)
-sudo pacman -S --needed wl-clipboard   # Si usas Wayland (Hyprland, Sway, GNOME/KDE Wayland)
-sudo pacman -S --needed xclip          # Si usas X11 (bspwm, i3, XFCE, GNOME/KDE X11)
+# Clipboard (pick the one matching your desktop)
+sudo pacman -S --needed wl-clipboard   # If using Wayland (Hyprland, Sway, GNOME/KDE Wayland)
+sudo pacman -S --needed xclip          # If using X11 (bspwm, i3, XFCE, GNOME/KDE X11)
 ```
 
 #### Ubuntu / Debian / Linux Mint / Pop!_OS
 ```bash
-# Herramientas para compilar
+# Build tools
 sudo apt update && sudo apt install -y git build-essential make curl
 
-# Portapapeles (elige según tu escritorio)
+# Clipboard (pick according to your desktop)
 sudo apt install -y wl-clipboard       # Wayland
 sudo apt install -y xclip              # X11
 ```
 
 #### Fedora / RHEL / Rocky / AlmaLinux
 ```bash
-# Herramientas para compilar
+# Build tools
 sudo dnf install -y git gcc make curl
 
-# Portapapeles (elige según tu escritorio)
+# Clipboard (pick according to your desktop)
 sudo dnf install -y wl-clipboard       # Wayland
 sudo dnf install -y xclip              # X11
 ```
 
 #### openSUSE (Tumbleweed / Leap)
 ```bash
-# Herramientas para compilar
+# Build tools
 sudo zypper install -y git gcc make curl
 
-# Portapapeles (elige según tu escritorio)
+# Clipboard (pick according to your desktop)
 sudo zypper install -y wl-clipboard    # Wayland
 sudo zypper install -y xclip           # X11
 ```
 
 #### Alpine Linux
 ```bash
-# Herramientas para compilar
+# Build tools
 sudo apk add git build-base make curl
 
-# Portapapeles (opcional)
+# Clipboard (optional)
 sudo apk add wl-clipboard              # Wayland
 sudo apk add xclip                     # X11
 ```
 
 #### Void Linux
 ```bash
-# Herramientas para compilar
+# Build tools
 sudo xbps-install -S git base-devel make curl
 
-# Portapapeles (elige según tu escritorio)
+# Clipboard (pick according to your desktop)
 sudo xbps-install -S wl-clipboard      # Wayland
 sudo xbps-install -S xclip             # X11
 ```
 
-> **¿Usas SSH, `tmux` o no tienes entorno gráfico?** No necesitas instalar `wl-clipboard` ni `xclip`. Blockpass puede copiar usando el soporte integrado de terminales modernas (OSC 52) o mostrarte la contraseña temporalmente en pantalla pulsando `v`.
+> **Using SSH, `tmux`, or a headless console?** You don't need `wl-clipboard` or `xclip`. Blockpass can copy through modern terminals' built-in OSC 52 support, or temporarily reveal the password on screen by pressing `v`.
 
-### 2. Instalar Rust (igual en todas las distribuciones)
+### 2. Install Rust (Same on All Distributions)
 
-Si aún no tienes Rust instalado en tu sistema, ejecútalo una sola vez:
+If you don't have Rust installed yet, run this once:
 
 ```bash
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
@@ -135,190 +135,190 @@ source "$HOME/.cargo/env"
 rustup default stable
 ```
 
-*(Opcional, recomendado para generar un binario 100% portable entre distintas distros Linux)*:
+*(Optional, recommended to build a 100% portable static binary across Linux distros)*:
 ```bash
 rustup target add x86_64-unknown-linux-musl
 ```
 
 ---
 
-<h2 align="center">Instalación Paso a Paso</h2>
+<h2 align="center">Step-by-Step Installation</h2>
 
-### Paso 1: Descargar el proyecto
+### Step 1: Clone the Repository
 
 ```bash
 git clone https://github.com/whoamijason/Blockpass.git
 cd Blockpass
 ```
 
-*(Si ya tienes la carpeta `Blockpass` descargada en tu equipo, solo entra a ella con `cd Blockpass`.)*
+*(If you already have the `Blockpass` folder locally, simply enter it with `cd Blockpass`.)*
 
-### Paso 2: Compilar e instalar el comando `blockpass`
+### Step 2: Build and Install the `blockpass` Command
 
-#### Opción A — Instalar para tu usuario (recomendada, sin `sudo`)
+#### Option A — Install for Your User (Recommended, No `sudo`)
 
 ```bash
 make build
 ```
 
-Esto compila el ejecutable optimizado y crea automáticamente el comando `blockpass` en `~/.local/bin/blockpass`.
+This builds the optimized executable and automatically installs the `blockpass` command at `~/.local/bin/blockpass`.
 
-- Si ya tenías la terminal abierta, refresca los comandos disponibles:
-  - En **Zsh**: ejecuta `rehash`
-  - En **Bash**: ejecuta `hash -r`
-- Si al escribir `blockpass` tu terminal dice *"command not found"*, añade `~/.local/bin` a tu archivo de configuración (`~/.zshrc` en Zsh o `~/.bashrc` en Bash):
+- If your terminal was already open, refresh your shell's command cache:
+  - In **Zsh**: run `rehash`
+  - In **Bash**: run `hash -r`
+- If typing `blockpass` says *"command not found"*, add `~/.local/bin` to your shell profile (`~/.zshrc` for Zsh or `~/.bashrc` for Bash):
   ```bash
   echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc && source ~/.zshrc
-  # (Si usas Bash, cambia ~/.zshrc por ~/.bashrc)
+  # (If you use Bash, replace ~/.zshrc with ~/.bashrc)
   ```
 
-#### Opción B — Instalar para todos los usuarios del sistema
+#### Option B — Install Globally for All Users
 
 ```bash
 sudo make install-global
 ```
 
-Instala el comando directamente en `/usr/local/bin/blockpass`, una ruta que ya viene activa por defecto en prácticamente todas las distribuciones de Linux.
+Installs the command directly to `/usr/local/bin/blockpass`, which is already on `PATH` by default on virtually every Linux distribution.
 
-### Actualizar o desinstalar
+### Update or Uninstall
 
 ```bash
-# Actualizar tras descargar una nueva versión
+# Update after pulling a new version
 git pull && make build
 
-# Desinstalar el comando de tu usuario
+# Uninstall the user-local command
 make uninstall
 
-# Si instalaste de forma global
+# If you installed globally
 sudo rm -f /usr/local/bin/blockpass
 ```
 
 ---
 
-<h2 align="center">Cómo Usar Blockpass</h2>
+<h2 align="center">How to Use Blockpass</h2>
 
-### 1. Abrir el programa
+### 1. Launch the Program
 
-Desde cualquier terminal, escribe:
+From any terminal, run:
 
 ```bash
 blockpass
 ```
 
-También puedes iniciarlo con opciones adicionales si lo necesitas:
+You can also pass optional flags as needed:
 
-| Comando | Para qué sirve |
+| Command | Description |
 | :--- | :--- |
-| `blockpass` | Abre tu bóveda principal (`~/.local/share/blockpass/vault.bpv`). |
-| `blockpass --vault ~/trabajo.bpv` | Crea o abre una bóveda independiente en la ruta que elijas. |
-| `blockpass --theme dark` | Cambia el tema visual (`auto`, `dark` o `light`). |
-| `blockpass --ascii` | Usa solo caracteres básicos ASCII (ideal para consolas sin fuentes Unicode). |
-| `NO_COLOR=1 blockpass` | Abre Blockpass en modo monocromo sin colores. |
+| `blockpass` | Opens your default vault (`~/.local/share/blockpass/vault.bpv`). |
+| `blockpass --vault ~/work.bpv` | Creates or opens a separate vault at the specified path. |
+| `blockpass --theme dark` | Sets the visual theme (`auto`, `dark`, or `light`). |
+| `blockpass --ascii` | Uses basic ASCII characters only (ideal for TTYs without Unicode fonts). |
+| `NO_COLOR=1 blockpass` | Launches Blockpass in monochrome mode without colors. |
 
 ---
 
-### 2. Primer inicio: crear tu bóveda
+### 2. First Launch: Create Your Vault
 
-La primera vez que ejecutes `blockpass`, verás el asistente para crear tu bóveda:
+The first time you run `blockpass`, you'll see the new-vault setup screen:
 
-1. **Usuario**: escribe el nombre de usuario que usarás para entrar. No se guarda en texto visible en el archivo; forma parte de tu clave de seguridad.
-2. **Contraseña maestra**: elige una contraseña o frase fuerte de al menos 8 caracteres (verás una barra de fortaleza en tiempo real; pulsa `Ctrl+R` si deseas ver lo que escribes).
-3. **Confirmar contraseña maestra**: escríbela nuevamente para evitar errores de dedo.
-4. **Autodestrucción (límite de intentos fallidos)**: escribe `0` para desactivarla, o un número entre `3` y `100` (por ejemplo, `5`). Si alguien falla esa cantidad de veces al iniciar sesión, toda la bóveda y sus respaldos automáticos locales se eliminarán de forma irreversible.
-5. Pulsa **`Enter`** para crear tu bóveda cifrada.
+1. **Username**: enter the username you will use to sign in. It is never stored in plaintext inside the file; it is bound directly into your encryption key.
+2. **Master password**: pick a strong password or passphrase of at least 8 characters (a live strength meter is displayed; press `Ctrl+R` if you want to toggle visibility).
+3. **Confirm master password**: type it again to prevent typos.
+4. **Self-destruct (max failed attempts)**: enter `0` to disable it, or a number between `3` and `100` (for example, `5`). If someone fails to log in that many times, the entire vault and all automatic local backups are irreversibly deleted.
+5. Press **`Enter`** to create your encrypted vault.
 
-En los siguientes inicios, Blockpass te pedirá directamente tu **usuario** y **contraseña maestra** para desbloquearla.
-
----
-
-### 3. Guardar, buscar y copiar contraseñas
-
-Una vez dentro de tu bóveda verás la lista de tus credenciales a la izquierda y el detalle de la seleccionada a la derecha (si tu ventana es estrecha, se muestra una vista a la vez: `Enter` abre el detalle y `Esc` regresa a la lista).
-
-- **Guardar una nueva contraseña (`n`)**:
-  - Solo la **Contraseña** es obligatoria.
-  - Puedes añadir opcionalmente **Título**, **Nombre de usuario/correo**, **Sitio web**, **Etiquetas** (separadas por comas, ej. `trabajo, banco`), **Secreto 2FA**, marcar como **Favorito** (`Espacio`) y escribir **Notas**.
-  - Pulsa **`Ctrl+G`** dentro del formulario para abrir el **Generador de contraseñas** y rellenar el campo automáticamente con una contraseña segura.
-  - Pulsa **`Ctrl+S`** para guardar.
-- **Buscar rápidamente (`/`)**: escribe cualquier parte del título, usuario, sitio web o notas. Para filtrar por etiqueta escribe `#etiqueta` (por ejemplo, `#trabajo`). Pulsa `Esc` para limpiar la búsqueda.
-- **Copiar datos**: selecciona una entrada y pulsa **`c`** para copiar la contraseña, **`u`** para el usuario, **`w`** para el sitio web o **`t`** para el código 2FA actual.
-- **Ver la contraseña en pantalla (`v`)**: muestra u oculta la contraseña de la entrada seleccionada (se vuelve a ocultar automáticamente al cambiar de entrada).
-- **Ver historial de contraseñas (`h`)**: consulta, revela o copia contraseñas anteriores guardadas automáticamente cada vez que editas una entrada.
+On subsequent launches, Blockpass will prompt directly for your **username** and **master password** to unlock it.
 
 ---
 
-### 4. Agregar códigos 2FA (verificación en dos pasos)
+### 3. Save, Search, and Copy Passwords
 
-Al crear (`n`) o editar (`e`) una credencial, en el campo **2FA TOTP** puedes pegar:
-- La clave secreta que te da el servicio (por ejemplo, `JBSWY3DPEHPK3PXP`), o
-- El enlace completo `otpauth://totp/...`.
+Once inside your vault, you'll see your credentials list on the left and the selected entry's details on the right (on narrow terminals, one pane is shown at a time: `Enter` opens details and `Esc` returns to the list).
 
-Blockpass validará el formato al momento y, al guardar, mostrará el código actual de 6 u 8 dígitos junto con su barra de cuenta regresiva en el panel de detalle. Pulsa **`t`** para copiar el código al portapapeles.
-
----
-
-### 5. Exportar e importar tus contraseñas
-
-#### Exportar todos tus datos (`x`)
-1. Pulsa **`x`** desde la pantalla principal.
-2. Elige la ruta y nombre del archivo a crear (por ejemplo, `~/respaldo-blockpass.bpe`).
-3. Confirma tu contraseña maestra actual y pulsa **`Enter`**.
-
-El archivo `.bpe` generado está **completamente cifrado** y protegido con tus credenciales de inicio de sesión actuales.
-
-#### Importar datos guardados (`i`)
-1. Abre la bóveda donde deseas recibir las contraseñas y pulsa **`i`**.
-2. Escribe la ruta del archivo `.bpe` que quieres importar.
-3. Ingresa el **usuario** y la **contraseña de inicio de sesión relacionados a los datos exportados** y pulsa **`Enter`**.
-4. Blockpass verificará la autenticidad del archivo y te mostrará un resumen con cuántas entradas son nuevas y cuántas son posibles duplicadas.
-5. Elige con `←`/`→` o `Espacio` cómo manejar duplicados (**Omitir duplicados**, **Conservar ambos** o **Sobrescribir existentes**) y pulsa **`Enter`** para finalizar.
+- **Save a new password (`n`)**:
+  - Only **Password** is required.
+  - Optionally add **Title**, **Username / email**, **Website / URL**, **Tags** (comma-separated, e.g. `work, bank`), **2FA TOTP secret**, mark as **Favorite** (`Space`), and write **Notes**.
+  - Press **`Ctrl+G`** inside the form to open the **Password Generator** and fill the password field automatically with a strong generated password.
+  - Press **`Ctrl+S`** to save.
+- **Quick search (`/`)**: type any part of the title, username, website, or notes. To filter by tag, type `#tag` (for example, `#work`). Press `Esc` to clear the search.
+- **Copy fields**: select an entry and press **`c`** to copy the password, **`u`** for the username, **`w`** for the website, or **`t`** for the live 2FA code.
+- **Reveal password on screen (`v`)**: toggles visibility of the selected entry's password (automatically hides again when switching entries).
+- **View password history (`h`)**: inspect, reveal, or copy previous passwords automatically saved whenever you edit an entry.
 
 ---
 
-### 6. Ajustes, cambio de credenciales y respaldos (`s`)
+### 4. Add 2FA Codes (Two-Factor Authentication)
 
-Pulsa **`s`** para abrir el panel de ajustes y muévete entre sus 3 pestañas con `Ctrl+1`, `Ctrl+2` y `Ctrl+3`:
+When creating (`n`) or editing (`e`) a credential, in the **2FA TOTP** field you can paste either:
+- The Base32 secret key provided by the service (for example, `JBSWY3DPEHPK3PXP`), or
+- The full `otpauth://totp/...` URI.
 
-- **Seguridad (`Ctrl+1`)**: cambia en cualquier momento el límite de intentos de autodestrucción (`0` = desactivado o `3..100`), los minutos de auto-bloqueo por inactividad, los segundos de limpieza automática del portapapeles y el tema visual (`Ámbar Auto`, `Ámbar Oscuro` o `Ámbar Claro`).
-- **Credenciales (`Ctrl+2`)**: cambia tu usuario o tu contraseña maestra; Blockpass volverá a cifrar toda la bóveda automáticamente.
-- **Respaldos (`Ctrl+3`)**: consulta los últimos 3 respaldos cifrados locales creados automáticamente, crea uno manual con **`b`** o restaura uno seleccionado pulsando **`Enter`**.
+Blockpass validates the format live and, once saved, displays the current 6- or 8-digit code alongside a countdown bar in the details pane. Press **`t`** to copy the code to the clipboard.
 
 ---
 
-<h2 align="center">Guía Rápida de Atajos de Teclado</h2>
+### 5. Export and Import Your Passwords
 
-| Tecla | Acción |
+#### Export All Data (`x`)
+1. Press **`x`** from the main workspace.
+2. Choose the destination path and filename (for example, `~/blockpass-backup.bpe`).
+3. Confirm your current master password and press **`Enter`**.
+
+The resulting `.bpe` file is **fully encrypted** and authenticated using your current login credentials.
+
+#### Import Saved Data (`i`)
+1. Open the vault where you want to receive the passwords and press **`i`**.
+2. Enter the path to the `.bpe` file you want to import.
+3. Enter the **username** and **login password associated with the exported data** and press **`Enter`**.
+4. Blockpass authenticates the file and shows a summary of how many entries are new and how many are potential duplicates.
+5. Use `←`/`→` or `Space` to choose how to handle duplicates (**Skip duplicates**, **Keep both**, or **Overwrite existing**) and press **`Enter`** to finish.
+
+---
+
+### 6. Settings, Credential Rotation, and Backups (`s`)
+
+Press **`s`** to open the settings panel and switch between its 3 tabs using `Ctrl+1`, `Ctrl+2`, and `Ctrl+3`:
+
+- **Security (`Ctrl+1`)**: update the self-destruct failed-attempt limit (`0` = disabled or `3..100`), inactivity auto-lock minutes, automatic clipboard clear timeout in seconds, and visual theme (`Amber Auto`, `Amber Dark`, or `Amber Light`).
+- **Credentials (`Ctrl+2`)**: change your username or master password; Blockpass automatically re-encrypts the entire vault.
+- **Backups (`Ctrl+3`)**: view the latest 3 automatic local encrypted backups, create a manual one with **`b`**, or restore a selected backup by pressing **`Enter`**.
+
+---
+
+<h2 align="center">Quick Keyboard Shortcuts Reference</h2>
+
+| Key | Action |
 | :--- | :--- |
-| `↑` / `↓` o `j` / `k` | Moverse por la lista o desplazar el panel de detalle |
-| `Tab` / `Enter` | Cambiar entre lista y detalle (en pantallas estrechas abre el detalle) |
-| `/` | Buscar por título, usuario, sitio, notas o `#etiqueta` |
-| `f` / `*` | Filtrar solo favoritos / marcar o quitar favorito |
-| `n` / `e` / `d` | Nueva credencial / Editar seleccionada / Eliminar |
-| `c` / `u` / `w` / `t` | Copiar contraseña / usuario / sitio web / código 2FA |
-| `v` | Mostrar u ocultar temporalmente la contraseña |
-| `h` | Abrir el historial de contraseñas anteriores |
-| `g` | Abrir el generador de contraseñas (`Ctrl+G` dentro del formulario) |
-| `x` / `i` | Exportar archivo cifrado (`.bpe`) / Importar `.bpe` |
-| `s` | Abrir ajustes, cambio de credenciales y respaldos locales |
-| `L` | Bloquear la bóveda al instante (limpia claves de la memoria) |
-| `?` | Abrir ayuda, estado de seguridad y registro de alertas |
-| `q` o `Ctrl+C` | Salir de forma segura |
+| `↑` / `↓` or `j` / `k` | Navigate the list or scroll the details pane |
+| `Tab` / `Enter` | Switch between list and details (opens details on narrow screens) |
+| `/` | Search by title, username, website, notes, or `#tag` |
+| `f` / `*` | Filter favorites only / toggle favorite |
+| `n` / `e` / `d` | New credential / Edit selected / Delete |
+| `c` / `u` / `w` / `t` | Copy password / username / website / 2FA code |
+| `v` | Temporarily show or hide the password |
+| `h` | Open previous password history |
+| `g` | Open the password generator (`Ctrl+G` inside the entry form) |
+| `x` / `i` | Export encrypted file (`.bpe`) / Import `.bpe` |
+| `s` | Open settings, credential rotation, and local backups |
+| `L` | Lock the vault immediately (wipes keys from memory) |
+| `?` | Open help, security diagnostics, and alert log |
+| `q` or `Ctrl+C` | Quit safely |
 
 ---
 
-<h2 align="center">Preguntas Frecuentes y Solución de Problemas</h2>
+<h2 align="center">FAQ & Troubleshooting</h2>
 
-**Escribo `blockpass` y la terminal dice "command not found"**
-- Ejecuta `make build` dentro de la carpeta del proyecto.
-- Si ya tenías la terminal abierta, ejecuta `rehash` (en Zsh) o `hash -r` (en Bash).
-- Si sigue sin aparecer, verifica que `~/.local/bin` esté en tu `PATH`, o instala globalmente con `sudo make install-global`.
+**I type `blockpass` and the terminal says "command not found"**
+- Run `make build` inside the project directory.
+- If your terminal was already open, run `rehash` (in Zsh) or `hash -r` (in Bash).
+- If it still isn't found, make sure `~/.local/bin` is in your `PATH`, or install globally with `sudo make install-global`.
 
-**¿Dónde se guardan mis contraseñas?**
-- Por defecto en `~/.local/share/blockpass/vault.bpv` (y sus respaldos cifrados automáticos en `~/.local/share/blockpass/backups/`).
-- Todos los archivos tienen permisos privados para que otros usuarios del equipo no puedan leerlos.
+**Where are my passwords stored?**
+- By default at `~/.local/share/blockpass/vault.bpv` (with automatic encrypted backups in `~/.local/share/blockpass/backups/`).
+- All files are created with private permissions so other users on the machine cannot read them.
 
-**Al copiar una contraseña no se pega en otra aplicación**
-- Asegúrate de tener instalado `wl-clipboard` (si usas Wayland) o `xclip` (si usas X11) siguiendo la sección de dependencias de tu distro. Mientras tanto, siempre puedes pulsar `v` para ver la contraseña en pantalla.
+**Copying a password doesn't paste into another application**
+- Make sure you have `wl-clipboard` (on Wayland) or `xclip` (on X11) installed per the dependencies section above. In the meantime, you can always press `v` to reveal the password on screen.
 
-**¿Puedo llevar mi binario de Blockpass a otra distribución de Linux sin volver a compilar?**
-- Sí. Si instalaste el target `x86_64-unknown-linux-musl` antes de ejecutar `make build`, el ejecutable generado en `target/x86_64-unknown-linux-musl/release/blockpass` es completamente independiente y funciona directamente en cualquier distribución Linux de 64 bits.
+**Can I move my Blockpass binary to another Linux distro without recompiling?**
+- Yes. If you installed the `x86_64-unknown-linux-musl` target before running `make build`, the executable produced at `target/x86_64-unknown-linux-musl/release/blockpass` is completely standalone and runs directly on any 64-bit Linux distribution.

@@ -193,7 +193,7 @@ fn export_and_import_with_exported_credentials_end_to_end() {
     create_and_unlock(&mut app_a, "alice", "AliceSecret#123", "5");
 
     app_a.handle_key(press(KeyCode::Char('n')));
-    type_str(&mut app_a, "Servidor Producción");
+    type_str(&mut app_a, "Production Server");
     app_a.handle_key(press(KeyCode::Tab));
     type_str(&mut app_a, "root");
     app_a.handle_key(press(KeyCode::Tab));
@@ -252,7 +252,7 @@ fn export_and_import_with_exported_credentials_end_to_end() {
 
     if let Screen::Workspace(ws) = &app_b.screen {
         assert_eq!(ws.payload.entries.len(), 1);
-        assert_eq!(ws.payload.entries[0].title, "Servidor Producción");
+        assert_eq!(ws.payload.entries[0].title, "Production Server");
         assert_eq!(ws.payload.entries[0].password, "ProdRoot!987");
     } else {
         panic!("expected workspace");
@@ -297,7 +297,7 @@ fn end_to_end_self_destruct_via_auth_screen() {
     match &app.screen {
         Screen::Auth(a) => {
             assert_eq!(a.mode, AuthMode::CreateVault);
-            assert!(a.error.as_deref().unwrap_or("").contains("eliminaron"));
+            assert!(a.error.as_deref().unwrap_or("").contains("permanently deleted"));
         }
         _ => panic!("expected Auth(CreateVault) after self-destruct"),
     }

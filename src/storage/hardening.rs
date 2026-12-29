@@ -65,7 +65,7 @@ pub fn secure_wipe_file(path: &Path) -> io::Result<()> {
     if !meta.file_type().is_file() {
         return Err(io::Error::new(
             io::ErrorKind::InvalidInput,
-            "no es un archivo regular",
+            "not a regular file",
         ));
     }
 

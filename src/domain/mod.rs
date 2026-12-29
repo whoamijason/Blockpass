@@ -135,7 +135,7 @@ impl VaultEntry {
     pub fn sanitize_untrusted(&mut self) {
         self.title = sanitize_single_line(&self.title).trim().to_string();
         if self.title.is_empty() {
-            self.title = "Sin título".into();
+            self.title = "Untitled".into();
         }
         self.username = self
             .username
@@ -218,7 +218,7 @@ impl VaultEntry {
                 .collect::<Vec<_>>()
                 .join(" ");
         }
-        "Solo contraseña".to_string()
+        "Password only".to_string()
     }
 
     fn identity_tuple(&self) -> (String, String, String) {
@@ -305,9 +305,9 @@ pub enum ImportStrategy {
 impl ImportStrategy {
     pub fn label(self) -> &'static str {
         match self {
-            Self::SkipDuplicates => "Omitir duplicados",
-            Self::KeepBoth => "Conservar ambos",
-            Self::OverwriteExisting => "Sobrescribir existentes",
+            Self::SkipDuplicates => "Skip duplicates",
+            Self::KeepBoth => "Keep both",
+            Self::OverwriteExisting => "Overwrite existing",
         }
     }
 
@@ -490,7 +490,7 @@ fn resolve_title(raw_title: &str, username: Option<&str>, website: Option<&str>)
     if let Some(user) = username {
         return user.to_string();
     }
-    "Sin título".to_string()
+    "Untitled".to_string()
 }
 
 pub fn format_timestamp_utc(unix: i64) -> String {

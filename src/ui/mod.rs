@@ -32,8 +32,8 @@ pub fn render_with_color_override(frame: &mut Frame, app: &AppState, force_no_co
     if area.width < 32 || area.height < 10 {
         let msg = Paragraph::new(vec![
             Line::from(Span::styled("Blockpass", palette.title_active())),
-            Line::from("Terminal muy pequeño."),
-            Line::from("Amplía la ventana o Ctrl+C."),
+            Line::from("Terminal too small."),
+            Line::from("Resize the window or press Ctrl+C."),
         ])
         .alignment(Alignment::Center)
         .wrap(Wrap { trim: true });
@@ -74,7 +74,7 @@ fn render_pending_overlay(
         .border_type(glyphs.border_active())
         .border_style(palette.border_active())
         .style(palette.surface())
-        .title(Span::styled(" Procesando ", palette.title_active()));
+        .title(Span::styled(" Processing ", palette.title_active()));
 
     let p = Paragraph::new(vec![
         Line::from(""),

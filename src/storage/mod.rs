@@ -15,15 +15,15 @@ use crate::storage::hardening::sync_dir;
 
 #[derive(Debug, Error)]
 pub enum StorageError {
-    #[error("error de entrada/salida: {0}")]
+    #[error("I/O error: {0}")]
     Io(#[from] std::io::Error),
-    #[error("no se permite seguir enlaces simbólicos por seguridad")]
+    #[error("following symbolic links is refused for security")]
     SymlinkRefused,
-    #[error("el archivo supera el tamaño máximo seguro permitido")]
+    #[error("file exceeds maximum safe size limit")]
     FileTooLarge,
-    #[error("respaldo inválido: {0}")]
+    #[error("invalid backup: {0}")]
     InvalidBackup(String),
-    #[error("estado local corrupto: {0}")]
+    #[error("corrupted local state: {0}")]
     CorruptState(String),
 }
 
@@ -85,7 +85,7 @@ pub fn check_and_tighten_permissions(path: &Path) -> Result<Option<String>, Stor
     if mode & 0o077 != 0 {
         fs::set_permissions(path, fs::Permissions::from_mode(0o600))?;
         return Ok(Some(format!(
-            "Permisos inseguros ({mode:o}) detectados en la bóveda; ajustados automáticamente a 600."
+            "Insecure permissions ({mode:o}) detected on vault; automatically tightened to 600."
         )));
     }
     Ok(None)

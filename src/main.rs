@@ -25,18 +25,18 @@ use blockpass::ui::theme::ThemeMode;
 #[command(
     name = "blockpass",
     version,
-    about = "Administrador de contraseñas TUI local, cifrado y portable para Linux"
+    about = "Local, encrypted, portable TUI password manager for Linux"
 )]
 struct Cli {
-    /// Ruta personalizada del archivo de bóveda (.bpv)
-    #[arg(long, value_name = "RUTA")]
+    /// Custom path to the vault file (.bpv)
+    #[arg(long, value_name = "PATH")]
     vault: Option<PathBuf>,
 
-    /// Tema visual de la interfaz (NO_COLOR siempre tiene prioridad)
+    /// Visual interface theme (NO_COLOR always takes priority)
     #[arg(long, value_enum, default_value_t = ThemeMode::Auto)]
     theme: ThemeMode,
 
-    /// Usar únicamente caracteres ASCII (compatible con TTY mínimos sin fuentes Unicode)
+    /// Use ASCII characters only (compatible with minimal TTYs without Unicode fonts)
     #[arg(long)]
     ascii: bool,
 }
@@ -102,7 +102,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // 2. Verify interactive TTYs explicitly per tui-design capability policy.
     if !io::stdin().is_terminal() || !io::stdout().is_terminal() {
         eprintln!(
-            "Error: Blockpass requiere una terminal interactiva (TTY) para proteger la entrada de contraseñas."
+            "Error: Blockpass requires an interactive terminal (TTY) to protect password input."
         );
         std::process::exit(1);
     }

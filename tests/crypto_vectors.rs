@@ -202,10 +202,10 @@ fn password_generator_and_strength_meter() {
     let pp = generate_password(&pp_opts);
     assert_eq!(pp.split('-').count(), 6);
 
-    assert_eq!(evaluate_strength("123456").score, StrengthLevel::MuyDebil);
+    assert_eq!(evaluate_strength("123456").score, StrengthLevel::VeryWeak);
     assert!(matches!(
         evaluate_strength(&p).score,
-        StrengthLevel::Fuerte | StrengthLevel::MuyFuerte
+        StrengthLevel::Strong | StrengthLevel::VeryStrong
     ));
 }
 
@@ -286,7 +286,7 @@ fn symlink_refused_and_ansi_sanitized() {
     assert_eq!(sanitize_multiline(evil), "GitHubok\nline2");
 
     // Grapheme-safe truncation with wide emoji
-    let truncated = truncate_graphemes("Hola 🚀🎉 mundo", 9, false);
+    let truncated = truncate_graphemes("Hello 🚀🎉 world", 9, false);
     assert!(unicode_width::UnicodeWidthStr::width(truncated.as_str()) <= 9);
 }
 

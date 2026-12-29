@@ -57,12 +57,12 @@ pub fn check_attempts_integrity(vault_path: &Path, header: &DocumentHeader) -> O
     let path = attempts_path_for(vault_path);
     if !path.exists() {
         return Some(
-            "Aviso: el archivo de contador de intentos fue eliminado externamente.".into(),
+            "Warning: the failed-attempts counter file was deleted externally.".into(),
         );
     }
     if read_attempts(vault_path, &header.vault_id).is_none() {
         return Some(
-            "Aviso: el archivo de contador de intentos fue alterado externamente.".into(),
+            "Warning: the failed-attempts counter file was modified externally.".into(),
         );
     }
     None

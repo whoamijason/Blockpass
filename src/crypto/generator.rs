@@ -42,21 +42,21 @@ impl Default for PasswordGenOptions {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StrengthLevel {
-    MuyDebil,
-    Debil,
-    Aceptable,
-    Fuerte,
-    MuyFuerte,
+    VeryWeak,
+    Weak,
+    Fair,
+    Strong,
+    VeryStrong,
 }
 
 impl StrengthLevel {
     pub fn label(self) -> &'static str {
         match self {
-            Self::MuyDebil => "Muy débil",
-            Self::Debil => "Débil",
-            Self::Aceptable => "Aceptable",
-            Self::Fuerte => "Fuerte",
-            Self::MuyFuerte => "Muy fuerte",
+            Self::VeryWeak => "Very weak",
+            Self::Weak => "Weak",
+            Self::Fair => "Fair",
+            Self::Strong => "Strong",
+            Self::VeryStrong => "Very strong",
         }
     }
 }
@@ -171,9 +171,9 @@ pub fn evaluate_strength(password: &str) -> PasswordStrength {
     if password.is_empty() {
         return PasswordStrength {
             bits: 0.0,
-            score: StrengthLevel::MuyDebil,
+            score: StrengthLevel::VeryWeak,
             ratio: 0.0,
-            label: StrengthLevel::MuyDebil.label(),
+            label: StrengthLevel::VeryWeak.label(),
         };
     }
 
@@ -261,15 +261,15 @@ pub fn evaluate_strength(password: &str) -> PasswordStrength {
     }
 
     let score = if bits < 28.0 {
-        StrengthLevel::MuyDebil
+        StrengthLevel::VeryWeak
     } else if bits < 45.0 {
-        StrengthLevel::Debil
+        StrengthLevel::Weak
     } else if bits < 65.0 {
-        StrengthLevel::Aceptable
+        StrengthLevel::Fair
     } else if bits < 85.0 {
-        StrengthLevel::Fuerte
+        StrengthLevel::Strong
     } else {
-        StrengthLevel::MuyFuerte
+        StrengthLevel::VeryStrong
     };
 
     PasswordStrength {
@@ -280,80 +280,81 @@ pub fn evaluate_strength(password: &str) -> PasswordStrength {
     }
 }
 
-/// Curated unique ASCII wordlist (>9.2 bits of CSPRNG entropy per word).
+/// Curated unique ASCII English wordlist (>9.2 bits of CSPRNG entropy per word).
 pub const WORDLIST: &[&str] = &[
-    "abaco", "abeja", "abeto", "abismo", "abrazo", "acero", "acorde", "activo",
-    "acuario", "adagio", "adobe", "aereo", "agate", "agil", "agosto", "agua",
-    "aguila", "aire", "ajedrez", "alambre", "alamo", "alba", "aldea", "alerta",
-    "alga", "alivio", "alma", "alondra", "alpaca", "altar", "altura", "aluminio",
-    "amapola", "ambar", "amiga", "amigo", "ancla", "andino", "anexo", "angel",
-    "angulo", "anillo", "animo", "antena", "antiguo", "apice", "apolo", "arado",
-    "arandano", "arbol", "arcilla", "arco", "ardilla", "arena", "aroma", "arpa",
-    "arroyo", "arte", "artico", "asado", "ascenso", "asfalto", "astro", "atardecer",
-    "atlas", "atomo", "audio", "aula", "aurora", "avance", "avena", "avestruz",
-    "avion", "aviso", "azahar", "azotea", "azucar", "azul", "babor", "bahia",
-    "baile", "balanza", "balcon", "ballena", "balsa", "bambu", "banco", "bandera",
-    "barco", "barniz", "barro", "basalto", "base", "baston", "bateria", "baul",
-    "baya", "bazar", "beca", "belen", "berilo", "beso", "betun", "bicho",
-    "biela", "bigote", "billete", "binario", "bioma", "bisagra", "bisonte", "blanco",
-    "bloque", "blusa", "bocado", "bocina", "bodega", "boina", "bolero", "boleto",
-    "bolsa", "bomba", "bonanza", "borde", "bosque", "bota", "botella", "boton",
-    "boveda", "brasa", "brazo", "brecha", "brillo", "brisa", "broche", "broma",
-    "bronce", "brote", "brujula", "bruma", "buho", "bujia", "bulto", "buque",
-    "burbuja", "burro", "buscar", "butaca", "buzon", "caballo", "cabina", "cable",
-    "cabo", "cabra", "cacao", "cactus", "cadena", "cadera", "cafe", "caja",
-    "calabaza", "calado", "caldera", "calido", "caliza", "calma", "calor", "calzado",
-    "camara", "camello", "camino", "camisa", "campana", "campo", "canal", "canario",
-    "canasta", "candado", "candil", "canela", "canguro", "canoa", "canon", "canto",
-    "caoba", "capa", "capilla", "capitan", "capsula", "captura", "caracol", "carbon",
-    "cardo", "carga", "caribe", "carisma", "carmen", "carne", "carpa", "carrera",
-    "carro", "carta", "cartera", "casa", "cascada", "casco", "casero", "casilla",
-    "castillo", "castor", "catalejo", "caucho", "caudal", "causa", "caverna", "cazador",
-    "cebada", "cebra", "cedro", "ceiba", "celda", "celeste", "cemento", "cena",
-    "ceniza", "centauro", "centro", "cepillo", "cera", "cerca", "cereal", "cereza",
-    "cerro", "cerrojo", "cesped", "cesta", "cetro", "chaleco", "chamizo", "charco",
-    "charla", "chasis", "cheque", "chico", "chile", "chispas", "chivo", "choque",
-    "chorro", "choza", "ciclo", "ciclope", "cielo", "ciencia", "ciervo", "cifra",
-    "cigarra", "cilindro", "cima", "cincel", "cine", "cinta", "cintura", "cipres",
-    "circo", "circulo", "ciruela", "cisne", "cita", "ciudad", "civico", "claro",
-    "clase", "clavel", "clave", "clavo", "clima", "clip", "cloro", "club",
-    "cobalto", "cobre", "cobija", "coche", "cocina", "coco", "codigo", "codo",
-    "cofre", "cohete", "cojin", "colina", "collar", "colmena", "color", "columna",
-    "cometa", "comida", "comodo", "compas", "compra", "comun", "concha", "condor",
-    "conejo", "confiar", "congreso", "cono", "consejo", "consola", "contar", "control",
-    "copa", "copia", "copla", "coral", "coraza", "corbata", "corcho", "cordel",
-    "cordero", "cordoba", "corona", "corral", "correo", "correr", "corsario", "corte",
-    "corteza", "cortina", "coser", "cosmos", "costa", "costura", "cotizar", "coto",
-    "craneo", "crater", "crecer", "credito", "crema", "cresta", "criado", "criollo",
-    "cripta", "crisis", "cristal", "cromo", "cronica", "croquis", "cruce", "crudo",
-    "cruzar", "cuaderno", "cuadro", "cuarzo", "cuarto", "cuatro", "cubeta", "cubico",
-    "cubo", "cuchara", "cuello", "cuenca", "cuenta", "cuento", "cuerda", "cuero",
-    "cuervo", "cuesta", "cueva", "cuidar", "culpa", "cultivo", "cultura", "cumbre",
-    "cuna", "cuota", "cupula", "curar", "curioso", "curso", "curva", "custodia",
-    "daga", "dalia", "dama", "danza", "dardo", "datil", "dato", "debajo",
-    "debate", "deber", "decada", "decano", "decidir", "decimo", "declive", "decorar",
-    "dedal", "dedo", "defensa", "dejar", "delfin", "delgado", "delicia", "delta",
-    "demanda", "demora", "denso", "dentro", "deporte", "derecho", "deriva", "desafiar",
-    "desayuno", "descanso", "deseo", "desfile", "desierto", "despeje", "despensa", "destino",
-    "detalle", "detener", "deuda", "devolver", "diablo", "diadema", "dialogo", "diamante",
-    "diana", "diario", "dibujo", "dicha", "diente", "diestra", "dieta", "difuso",
-    "digital", "digno", "dilema", "dinamo", "dinero", "diodo", "diosa", "diploma",
-    "dique", "directo", "disco", "diseno", "disparo", "distante", "diurno", "divan",
-    "diverso", "dividir", "divisa", "doblar", "doble", "doce", "docente", "docil",
-    "doctor", "dogma", "dolar", "dolmen", "dolor", "domador", "domingo", "dominio",
-    "donar", "doncella", "dorado", "dormir", "dorso", "dosel", "dosis", "dotar",
-    "dragon", "drama", "drenaje", "droga", "ducha", "duda", "duelo", "duende",
-    "dueno", "dulce", "duna", "dupla", "duque", "durar", "durazno", "dureza",
-    "duro", "ebano", "eclipse", "eco", "ecuador", "edad", "edicion", "edificio",
-    "editor", "educar", "efecto", "eficaz", "egida", "ejemplo", "eje", "elasto",
-    "elegir", "elemento", "elenco", "elevar", "elfo", "elipse", "elite", "elixir",
-    "elogio", "embalse", "emblema", "emisor", "emocion", "empate", "empeno", "empresa",
-    "enano", "encaje", "encanto", "encina", "enclave", "encuesta", "energia", "enero",
-    "enfoque", "enigma", "enlace", "enorme", "ensayo", "ensena", "entero", "entidad",
-    "entorno", "entrada", "entregar", "envase", "enviar", "envio", "enzima", "epico",
-    "epoca", "equipo", "equino", "equis", "era", "erizo", "ermita", "error",
-    "escala", "escape", "escena", "escoba", "escolar", "escolta", "escopeta", "escribir",
-    "escudo", "escuela", "esencia", "esfera", "esfinge", "esfuerzo", "eslabon", "esmalte",
-    "esmero", "espacio", "espada", "espalda", "espanto", "espejo", "espera", "espesor",
-    "espia", "espiga", "espina", "espuma", "esquina", "establo", "estaca", "estadio",
+    "acorn", "active", "actor", "adagio", "admire", "adobe", "aerial", "agate",
+    "agile", "alder", "alert", "algae", "alley", "almond", "alpaca", "alpine",
+    "amber", "anchor", "angel", "angle", "ankle", "anthem", "anvil", "apex",
+    "apollo", "apple", "apron", "arbor", "arcade", "archer", "arctic", "arena",
+    "argon", "armor", "aroma", "arrow", "aspen", "asset", "atlas", "atom",
+    "attic", "audio", "august", "aurora", "autumn", "avatar", "avenue", "azure",
+    "badge", "badger", "bagel", "bakery", "ballet", "ballot", "bamboo", "banjo",
+    "banner", "banter", "barley", "barrel", "basalt", "basket", "beacon", "beagle",
+    "beaker", "beaver", "belfry", "bellow", "berry", "beryl", "bison", "blade",
+    "bliss", "blizzard", "bloom", "blossom", "bobcat", "bonfire", "bonnet", "bonsai",
+    "border", "boulder", "bounty", "branch", "brandy", "brass", "breeze", "bridge",
+    "bridle", "bright", "bronze", "brook", "bubble", "bucket", "buckle", "budget",
+    "buffer", "bugle", "bundle", "bunker", "burlap", "butter", "button", "bypass",
+    "cabin", "cable", "cactus", "cadet", "calico", "camel", "camera", "campus",
+    "canal", "canary", "candle", "candy", "canoe", "canon", "canopy", "canvas",
+    "canyon", "caper", "carbon", "cargo", "carpet", "carrot", "carton", "carve",
+    "castle", "casual", "cavern", "cedar", "celery", "cellar", "cement", "center",
+    "cereal", "chalk", "chance", "chapel", "charm", "chart", "chasm", "cherry",
+    "chess", "chime", "chisel", "chorus", "chrome", "cider", "cinder", "cinema",
+    "cipher", "circle", "circus", "citron", "citrus", "civic", "clasp", "clause",
+    "clever", "cliff", "climax", "clinic", "cloak", "clock", "clover", "cobalt",
+    "cobra", "cocoa", "coffee", "collar", "colony", "column", "comet", "comic",
+    "comma", "compass", "condor", "conifer", "consul", "cookie", "copper", "coral",
+    "cordial", "cornet", "corona", "cosmic", "cosmos", "cotton", "cougar", "county",
+    "coupon", "course", "cradle", "craft", "crane", "crater", "crayon", "creek",
+    "crest", "cricket", "crimson", "crisp", "crocus", "crown", "cruise", "crumb",
+    "crystal", "cubit", "cuckoo", "cupola", "curate", "curfew", "curlew", "custom",
+    "dagger", "dahlia", "dairy", "daisy", "damask", "dancer", "dapple", "daring",
+    "datum", "deacon", "debate", "decade", "decent", "decree", "delta", "deluge",
+    "denim", "dental", "depot", "desert", "design", "detail", "device", "diadem",
+    "dial", "dialog", "diamond", "diesel", "digest", "digit", "diner", "dinghy",
+    "diode", "dipole", "direct", "discus", "diver", "divine", "docile", "docker",
+    "doctor", "dodger", "dogma", "dolmen", "dollar", "domain", "domino", "donate",
+    "donkey", "dorsal", "dosage", "double", "dragon", "drape", "drawer", "dream",
+    "drift", "drizzle", "drone", "droplet", "druid", "drum", "dryad", "duchy",
+    "duel", "duet", "dune", "duplex", "durian", "duster", "dynamo", "eagle",
+    "earl", "earth", "easel", "easter", "ebony", "echo", "eddy", "edible",
+    "edict", "editor", "effort", "egret", "elder", "elect", "elicit", "elixir",
+    "elm", "elude", "ember", "emblem", "emerge", "empire", "enable", "enamel",
+    "encore", "ending", "endow", "energy", "engine", "enigma", "enlist", "enormous",
+    "enrich", "enroll", "ensign", "ensure", "entity", "entry", "envoy", "enzyme",
+    "epic", "epoch", "equal", "equine", "equity", "eraser", "ermine", "errand",
+    "escape", "escort", "estate", "etch", "ether", "ethic", "etude", "eulogy",
+    "eureka", "evade", "event", "everglade", "evoke", "evolve", "exact", "exalt",
+    "fable", "fabric", "facade", "facet", "factor", "falcon", "fallow", "family",
+    "fanfare", "famous", "fathom", "faucet", "fauna", "favor", "feather", "fedora",
+    "feline", "fender", "fennel", "ferret", "ferry", "festive", "fiddle", "field",
+    "fiesta", "figment", "figure", "fillet", "filter", "finale", "finch", "finder",
+    "finery", "finger", "finish", "fiord", "firefly", "fiscal", "fisher", "flagon",
+    "flame", "flange", "flannel", "flash", "flask", "fleece", "fleet", "flicker",
+    "flight", "flint", "flock", "flora", "floral", "floret", "flounder", "flower",
+    "fluent", "fluffy", "flute", "focus", "fodder", "foible", "folder", "foliage",
+    "gadget", "galaxy", "galley", "gallon", "gallop", "gambit", "gander", "garage",
+    "garden", "garlic", "garnet", "garret", "garter", "gasket", "gather", "gaucho",
+    "gazebo", "gazelle", "gecko", "geisha", "gelato", "gemini", "gender", "genius",
+    "gentle", "geode", "gerbil", "geyser", "gibbon", "giggle", "gilded", "gimbal",
+    "ginger", "ginkgo", "giraffe", "girder", "glacier", "glade", "glance", "glider",
+    "glimmer", "glint", "globe", "glory", "glossy", "glove", "goblet", "goblin",
+    "goggle", "golden", "golem", "gondola", "gopher", "gospel", "gourmet", "gothic",
+    "habit", "halcyon", "halibut", "hamlet", "hammer", "hammock", "hamper", "handle",
+    "hangar", "harbor", "harpy", "harvest", "hazard", "hazel", "hearth", "heather",
+    "helium", "helmet", "hemlock", "herald", "herbal", "hermit", "heron", "hickory",
+    "hiker", "hilltop", "hobby", "hockey", "hollow", "homage", "honest", "honey",
+    "horizon", "hornet", "hostel", "hound", "humble", "humor", "hurdle", "hybrid",
+    "ibis", "icicle", "ideal", "idiom", "igloo", "ignite", "iguana", "image",
+    "impala", "import", "impose", "income", "index", "indigo", "indoor", "infant",
+    "influx", "ingot", "inland", "inlet", "input", "insect", "insert", "inside",
+    "intact", "intent", "invert", "invest", "invite", "iodine", "ionize", "island",
+    "islet", "ivory", "jacket", "jade", "jaguar", "jasper", "jaunt", "javelin",
+    "jersey", "jester", "jigsaw", "jockey", "jovial", "jubilee", "juniper", "juror",
+    "kabob", "kayak", "kelp", "kennel", "kernel", "kettle", "keypad", "khaki",
+    "kiosk", "kitten", "kiwi", "knight", "koala", "kudos", "label", "labor",
+    "ladder", "ladle", "lagoon", "lambda", "lancer", "lantern", "lapel", "larch",
+    "larder", "lark", "laser", "lasso", "latch", "laurel", "lavish", "leader",
+    "legacy", "legend", "lemon", "lemur", "lentil", "leopard", "letter", "level",
 ];

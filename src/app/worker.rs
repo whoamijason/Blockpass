@@ -168,7 +168,7 @@ impl CryptoWorker {
     pub fn send(&self, req: WorkerRequest) -> Result<(), String> {
         self.tx
             .send(req)
-            .map_err(|_| "el worker criptográfico no está disponible".into())
+            .map_err(|_| "crypto worker is unavailable".into())
     }
 
     pub fn try_recv(&self) -> Option<WorkerResponse> {
@@ -201,7 +201,7 @@ pub fn handle_request(req: WorkerRequest) -> WorkerResponse {
                 Err(e) => {
                     return WorkerResponse::OpError {
                         req_id,
-                        message: format!("error serializando bóveda: {e}"),
+                        message: format!("failed to serialize vault: {e}"),
                     }
                 }
             };
@@ -229,7 +229,7 @@ pub fn handle_request(req: WorkerRequest) -> WorkerResponse {
             if let Err(e) = atomic_write_0600(&vault_path, &doc) {
                 return WorkerResponse::AuthFailed {
                     req_id,
-                    message: format!("no se pudo crear la bóveda: {e}"),
+                    message: format!("failed to create vault: {e}"),
                     outcome: None,
                 };
             }
@@ -261,7 +261,7 @@ pub fn handle_request(req: WorkerRequest) -> WorkerResponse {
                 Err(e) => {
                     return WorkerResponse::AuthFailed {
                         req_id,
-                        message: format!("no se pudo abrir la bóveda: {e}"),
+                        message: format!("failed to open vault: {e}"),
                         outcome: None,
                     }
                 }
@@ -272,7 +272,7 @@ pub fn handle_request(req: WorkerRequest) -> WorkerResponse {
                 Err(e) => {
                     return WorkerResponse::AuthFailed {
                         req_id,
-                        message: format!("no se pudo leer la bóveda: {e}"),
+                        message: format!("failed to read vault: {e}"),
                         outcome: None,
                     }
                 }
@@ -300,7 +300,7 @@ pub fn handle_request(req: WorkerRequest) -> WorkerResponse {
                         Err(_) => {
                             return WorkerResponse::AuthFailed {
                                 req_id,
-                                message: "bóveda descifrada pero con estructura interna dañada".into(),
+                                message: "vault decrypted but internal structure is corrupted".into(),
                                 outcome: None,
                             }
                         }
@@ -329,7 +329,7 @@ pub fn handle_request(req: WorkerRequest) -> WorkerResponse {
                     .ok();
                     let msg = match &outcome {
                         Some(FailureOutcome::SelfDestructed { wiped_files }) => format!(
-                            "Límite de intentos alcanzado. Se eliminaron permanentemente la bóveda y todos sus respaldos locales ({wiped_files} archivos)."
+                            "Attempt limit reached. The vault and all local backups were permanently deleted ({wiped_files} files)."
                         ),
                         Some(FailureOutcome::Remaining {
                             failed,
@@ -338,10 +338,10 @@ pub fn handle_request(req: WorkerRequest) -> WorkerResponse {
                         }) if *max_attempts > 0 => {
                             let left = u32::from(*max_attempts).saturating_sub(*failed);
                             format!(
-                                "Credenciales inválidas o archivo dañado. Quedan {left} intento(s) antes de borrar la bóveda."
+                                "Invalid credentials or corrupted file. {left} attempt(s) remaining before vault deletion."
                             )
                         }
-                        _ => "Credenciales inválidas o archivo dañado.".into(),
+                        _ => "Invalid credentials or corrupted file.".into(),
                     };
                     WorkerResponse::AuthFailed {
                         req_id,
@@ -375,7 +375,7 @@ pub fn handle_request(req: WorkerRequest) -> WorkerResponse {
                 Err(e) => {
                     return WorkerResponse::OpError {
                         req_id,
-                        message: format!("error serializando bóveda: {e}"),
+                        message: format!("failed to serialize vault: {e}"),
                     }
                 }
             };
@@ -393,7 +393,7 @@ pub fn handle_request(req: WorkerRequest) -> WorkerResponse {
                 Err(e) => {
                     return WorkerResponse::OpError {
                         req_id,
-                        message: format!("error cifrando bóveda: {e}"),
+                        message: format!("failed to encrypt vault: {e}"),
                     }
                 }
             };
@@ -401,7 +401,7 @@ pub fn handle_request(req: WorkerRequest) -> WorkerResponse {
             if let Err(e) = atomic_write_0600(&vault_path, &doc) {
                 return WorkerResponse::OpError {
                     req_id,
-                    message: format!("error guardando bóveda: {e}"),
+                    message: format!("failed to save vault: {e}"),
                 };
             }
 
@@ -449,7 +449,7 @@ pub fn handle_request(req: WorkerRequest) -> WorkerResponse {
             if !check_key.ct_eq(&expected_key) {
                 return WorkerResponse::OpError {
                     req_id,
-                    message: "La contraseña maestra de confirmación no coincide.".into(),
+                    message: "Confirmation master password does not match.".into(),
                 };
             }
 
@@ -459,7 +459,7 @@ pub fn handle_request(req: WorkerRequest) -> WorkerResponse {
                 Err(e) => {
                     return WorkerResponse::OpError {
                         req_id,
-                        message: format!("error serializando exportación: {e}"),
+                        message: format!("failed to serialize export: {e}"),
                     }
                 }
             };
@@ -477,7 +477,7 @@ pub fn handle_request(req: WorkerRequest) -> WorkerResponse {
                 Err(e) => {
                     return WorkerResponse::OpError {
                         req_id,
-                        message: format!("error cifrando exportación: {e}"),
+                        message: format!("failed to encrypt export: {e}"),
                     }
                 }
             };
@@ -485,7 +485,7 @@ pub fn handle_request(req: WorkerRequest) -> WorkerResponse {
             if let Err(e) = atomic_write_0600(&export_path, &doc) {
                 return WorkerResponse::OpError {
                     req_id,
-                    message: format!("no se pudo escribir el archivo exportado: {e}"),
+                    message: format!("failed to write export file: {e}"),
                 };
             }
 
@@ -507,7 +507,7 @@ pub fn handle_request(req: WorkerRequest) -> WorkerResponse {
                 Err(e) => {
                     return WorkerResponse::OpError {
                         req_id,
-                        message: format!("no se pudo leer el archivo a importar: {e}"),
+                        message: format!("failed to read import file: {e}"),
                     }
                 }
             };
@@ -521,7 +521,7 @@ pub fn handle_request(req: WorkerRequest) -> WorkerResponse {
                         Err(_) => {
                             return WorkerResponse::OpError {
                                 req_id,
-                                message: "archivo exportado con contenido interno inválido".into(),
+                                message: "export file has invalid internal contents".into(),
                             }
                         }
                     };
@@ -530,11 +530,11 @@ pub fn handle_request(req: WorkerRequest) -> WorkerResponse {
                 }
                 Err(CryptoError::WrongFileKind) => WorkerResponse::OpError {
                     req_id,
-                    message: "El archivo no es una exportación cifrada de Blockpass (.bpe).".into(),
+                    message: "File is not an encrypted Blockpass export (.bpe).".into(),
                 },
                 Err(CryptoError::AuthenticationFailed) => WorkerResponse::OpError {
                     req_id,
-                    message: "Credenciales del archivo exportado inválidas o archivo alterado.".into(),
+                    message: "Invalid export file credentials or tampered file.".into(),
                 },
                 Err(e) => WorkerResponse::OpError {
                     req_id,
@@ -573,7 +573,7 @@ pub fn handle_request(req: WorkerRequest) -> WorkerResponse {
             if !verify_key.ct_eq(&expected_key) {
                 return WorkerResponse::OpError {
                     req_id,
-                    message: "La contraseña actual no es correcta.".into(),
+                    message: "Current password is incorrect.".into(),
                 };
             }
 
@@ -584,7 +584,7 @@ pub fn handle_request(req: WorkerRequest) -> WorkerResponse {
                 Err(e) => {
                     return WorkerResponse::OpError {
                         req_id,
-                        message: format!("error serializando bóveda: {e}"),
+                        message: format!("failed to serialize vault: {e}"),
                     }
                 }
             };
@@ -610,7 +610,7 @@ pub fn handle_request(req: WorkerRequest) -> WorkerResponse {
             if let Err(e) = atomic_write_0600(&vault_path, &doc) {
                 return WorkerResponse::OpError {
                     req_id,
-                    message: format!("no se pudo guardar la bóveda re-cifrada: {e}"),
+                    message: format!("failed to save re-encrypted vault: {e}"),
                 };
             }
             let _ = reset_attempts(&vault_path, &new_header.vault_id);
@@ -636,7 +636,7 @@ pub fn handle_request(req: WorkerRequest) -> WorkerResponse {
             if let Err(e) = restore_encrypted_backup(&backup_path, &vault_path, &expected_vault_id) {
                 return WorkerResponse::OpError {
                     req_id,
-                    message: format!("no se pudo restaurar el respaldo: {e}"),
+                    message: format!("failed to restore backup: {e}"),
                 };
             }
             let raw = match read_regular_file(&vault_path) {
@@ -644,7 +644,7 @@ pub fn handle_request(req: WorkerRequest) -> WorkerResponse {
                 Err(e) => {
                     return WorkerResponse::OpError {
                         req_id,
-                        message: format!("error leyendo bóveda restaurada: {e}"),
+                        message: format!("failed to read restored vault: {e}"),
                     }
                 }
             };
